@@ -501,11 +501,11 @@ func TestChainBindingRespectsDefault(t *testing.T) {
 	cidrRule := mustList(2, "198.51.100.0/24")
 
 	for _, tc := range []struct {
-		name     string
-		rules    []RouteRule
-		def      string
-		defExit  int64
-		wantOut  string // expected catch-all outbound for c1, or "direct" when final is direct
+		name    string
+		rules   []RouteRule
+		def     string
+		defExit int64
+		wantOut string // expected catch-all outbound for c1, or "direct" when final is direct
 	}{
 		{
 			name:    "default direct with domain rule",
@@ -632,9 +632,9 @@ func TestPerChainDefaultRoutes(t *testing.T) {
 			wantResolve: true,
 		},
 		{
-			name:    "chain1 direct, chain2 auto, global direct (with direct rule)",
-			rules:   []RouteRule{{List: bank, Action: RouteDirect}, {List: yt, Action: RouteAuto, Users: []string{"c1"}}},
-			def:     RouteDirect,
+			name:  "chain1 direct, chain2 auto, global direct (with direct rule)",
+			rules: []RouteRule{{List: bank, Action: RouteDirect}, {List: yt, Action: RouteAuto, Users: []string{"c1"}}},
+			def:   RouteDirect,
 			userDefaults: []UserDefault{
 				{Users: []string{"c1"}, Action: RouteDirect},
 				{Users: []string{"c2"}, Action: RouteAuto},
@@ -660,9 +660,9 @@ func TestPerChainDefaultRoutes(t *testing.T) {
 			},
 		},
 		{
-			name:    "local sink chain and missing exit fails closed",
-			rules:   nil,
-			def:     RouteDirect,
+			name:  "local sink chain and missing exit fails closed",
+			rules: nil,
+			def:   RouteDirect,
 			userDefaults: []UserDefault{
 				{Users: []string{"c1"}, Action: RouteAuto},
 				{Users: []string{"c2"}, Action: RouteNode, ExitID: 999},
