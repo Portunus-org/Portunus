@@ -3,7 +3,7 @@
 # Base images are pinned by digest; bump tag and digest together.
 ARG NODE_IMAGE=node:26.15.0-alpine3.25@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
 ARG GO_IMAGE=golang:1.27.5-alpine3.25@sha256:373193bcdbf03ded14f4fce730caddd5fd877bebf719d7829c50a75589e45c8d
-ARG RUNTIME_IMAGE=alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
+ARG RUNTIME_IMAGE=alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 # --- frontend: Next.js static export --------------------------------------
 # The build stages run on the machine that builds (BUILDPLATFORM) and
@@ -38,7 +38,7 @@ WORKDIR /src/sing-box
 # for CVEs in grpc (v2ray_api), x/crypto, x/mod and x/net that trivy reports in the
 # release's module graph. Pinned, so builds stay reproducible; drop an entry
 # once sing-box itself requires that version or newer.
-ARG SINGBOX_DEP_BUMPS="github.com/andybalholm/brotli@v1.2.8 github.com/go-chi/chi/v5@v5.5.0 github.com/klauspost/compress@v1.20.4 golang.org/x/crypto@v0.58.1-0.20261009181718-2f1f834330b2 golang.org/x/mod@v0.42.0 golang.org/x/net@v0.62.0 google.golang.org/grpc@v1.83.2"
+ARG SINGBOX_DEP_BUMPS="github.com/andybalholm/brotli@v1.2.8 github.com/go-chi/chi/v5@v5.5.0 github.com/klauspost/compress@v1.20.4 golang.org/x/crypto@v0.60.0 golang.org/x/mod@v0.42.0 golang.org/x/net@v0.64.0 google.golang.org/grpc@v1.83.2"
 RUN --mount=type=cache,target=/go/pkg/mod \
     go get ${SINGBOX_DEP_BUMPS}
 # Patched sing-box + dependencies:
@@ -146,6 +146,8 @@ ENTRYPOINT ["portunus-node"]
 # compose exec portunus sh`). Nothing is run in this stage, so it builds for
 # any platform without emulation; the service's user is given by number.
 FROM ${RUNTIME_IMAGE} AS panel
+# Pick up security fixes from the Alpine repositories on top of the pinned base.
+RUN apk upgrade --no-cache
 COPY --from=singbox /out/sing-box /usr/local/bin/sing-box
 COPY --from=build /out/portunus /usr/local/bin/portunus
 COPY --from=build --chown=10001:10001 --chmod=700 /out/data /var/lib/portunus
