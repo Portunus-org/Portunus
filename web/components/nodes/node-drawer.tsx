@@ -15,12 +15,13 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { drawerScroll } from "@/lib/utils"
 import { Separator } from "@/components/ui/separator"
 import { useDeferredMount } from "@/lib/use-resource"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { api, type GeoLocation, type MapStyle, type Node } from "@/lib/api"
+import { api, type GeoLocation, type HopProtocol, type MapStyle, type Node } from "@/lib/api"
 import { formatDateTime } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
 import { useFormErrors } from "@/lib/form-errors"
@@ -67,6 +68,7 @@ export function NodeDrawer({
   const [isExit, setIsExit] = React.useState(node.isExit)
   const [isEntry, setIsEntry] = React.useState(node.isEntry)
   const [standby, setStandby] = React.useState(node.standby)
+  const [hopProtocol, setHopProtocol] = React.useState<HopProtocol>(node.hopProtocol === "hysteria2" ? "hysteria2" : "vless")
   const [enabled, setEnabled] = React.useState(node.enabled)
   const [pending, setPending] = React.useState(false)
   const { errors, clear, fail, numbers } = useFormErrors()
@@ -91,6 +93,7 @@ export function NodeDrawer({
         standby,
         enabled,
         hopPort: agent ? Number(f.get("hopPort")) : undefined,
+        hopProtocol: agent ? hopProtocol : undefined,
         agentPort: agent ? Number(f.get("agentPort")) : undefined,
       })
       if (draft !== undefined) await api.setNodeLocation(node.id, draft)
@@ -98,7 +101,7 @@ export function NodeDrawer({
       onSaved()
       onOpenChange(false)
     } catch (err) {
-      fail(err, ["name", "hopPort", "agentPort"])
+      fail(err, ["name", "hopPort", "hopProtocol", "agentPort"])
     } finally {
       setPending(false)
     }
@@ -129,6 +132,12 @@ export function NodeDrawer({
             <div className="grid gap-2">
               {node.status.latencyMs !== undefined && (
                 <Value label={t("nodes.col.latency")}>{t("nodes.latency", { ms: node.status.latencyMs })}</Value>
+              )}
+              {agent && node.isExit && (
+                <Value label={t("nodes.drawer.hopProtocol")}>
+                  {t(node.hopProtocol === "hysteria2" ? "nodes.form.hopProtocol.hysteria2" : "nodes.form.hopProtocol.vless")}
+                  {node.hopPort ? ` · ${node.hopPort}/${node.hopProtocol === "hysteria2" ? "UDP" : "TCP"}` : ""}
+                </Value>
               )}
               {node.status.version && <Value label={t("nodes.drawer.version")}>{node.status.version}</Value>}
               {node.status.checkedAt && (
@@ -182,7 +191,25 @@ export function NodeDrawer({
                         </FieldContent>
                       </Field>
                     </FieldGroup>
-                    <FormField id="hopPort" error={errors.hopPort} label={t("nodes.form.hopPort")}>
+                    <FormField id="hopProtocol" error={errors.hopProtocol} label={t("nodes.form.hopProtocol")}>
+                      <Select value={hopProtocol} onValueChange={(v) => setHopProtocol(v as HopProtocol)} disabled={!isAdmin}>
+                        <SelectTrigger id="hopProtocol" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectGroup>
+                            <SelectItem value="vless">{t("nodes.form.hopProtocol.vless")}</SelectItem>
+                            <SelectItem value="hysteria2">{t("nodes.form.hopProtocol.hysteria2")}</SelectItem>
+                          </SelectGroup>
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                    <FormField
+                      id="hopPort"
+                      error={errors.hopPort}
+                      label={t("nodes.form.hopPort")}
+                      hint={t(hopProtocol === "hysteria2" ? "nodes.form.hopPortUdpHint" : "nodes.form.hopPortTcpHint")}
+                    >
                       <NumberInput
                         id="hopPort"
                         name="hopPort"

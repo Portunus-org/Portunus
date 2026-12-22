@@ -653,39 +653,71 @@ func (b Binding) outbound(r Routing, known map[string]bool) string {
 	return r.target(RouteNode, b.ExitID)
 }
 
+// NormalizeHopProtocol returns the effective inter-node hop protocol.
+// Existing nodes stored without a protocol keep using VLESS/REALITY.
+func NormalizeHopProtocol(p Protocol) Protocol {
+	if p == Hysteria2 {
+		return Hysteria2
+	}
+	return VLESS
+}
+
 // HopSettings and HopSecret describe the link from the panel's servers to
-// an exit node of ours: a VLESS + REALITY inbound on the node with a single
-// user. It looks like TLS to a real site, the same as a client connection.
+// an exit node of ours: either a VLESS + REALITY inbound (default) or a
+// Hysteria2 inbound over UDP with a private CA-signed certificate.
 type Hop struct {
+	Protocol Protocol
 	Port     int
 	Settings Settings
 	Secret   Secret
 	UUID     string
+	Password string
 }
 
-// NewHop generates the keys of a hop on port.
+// NewHop generates the keys of a VLESS + REALITY hop on port.
 func NewHop(port int, realityServer string) (Hop, error) {
-	set, sec, err := Provision(VLESS, ProvisionOptions{RealityServer: realityServer})
-	if err != nil {
-		return Hop{}, err
+	return NewHopWithProtocol(VLESS, port, realityServer, nil, "")
+}
+
+// NewHopWithProtocol generates the material of a hop on port for proto.
+func NewHopWithProtocol(proto Protocol, port int, realityServer string, ca *CA, serverName string) (Hop, error) {
+	proto = NormalizeHopProtocol(proto)
+	switch proto {
+	case Hysteria2:
+		set, sec, err := Provision(Hysteria2, ProvisionOptions{ServerName: serverName, CA: ca})
+		if err != nil {
+			return Hop{}, err
+		}
+		return Hop{Protocol: Hysteria2, Port: port, Settings: set, Secret: sec, Password: NewPassword()}, nil
+	default:
+		set, sec, err := Provision(VLESS, ProvisionOptions{RealityServer: realityServer})
+		if err != nil {
+			return Hop{}, err
+		}
+		return Hop{Protocol: VLESS, Port: port, Settings: set, Secret: sec, UUID: NewUUID()}, nil
 	}
-	return Hop{Port: port, Settings: set, Secret: sec, UUID: NewUUID()}, nil
 }
 
 const hopTag = "hop"
 
+func (h Hop) protocol() Protocol { return NormalizeHopProtocol(h.Protocol) }
+
 func (h Hop) inbound() Inbound {
-	return Inbound{Tag: hopTag, Protocol: VLESS, Port: h.Port, Enabled: true, Settings: h.Settings, Secret: h.Secret}
+	return Inbound{Tag: hopTag, Protocol: h.protocol(), Port: h.Port, Enabled: true, Settings: h.Settings, Secret: h.Secret}
 }
 
-func (h Hop) client() Client { return Client{ID: 0, Name: "hop", UUID: h.UUID} }
+func (h Hop) client() Client {
+	return Client{ID: 0, Name: "hop", UUID: h.UUID, Password: h.Password}
+}
 
 // Outbound is how another server reaches the exit at address.
 func (h Hop) Outbound(address string) map[string]any {
 	ob := ClientOutbound(address, h.inbound(), h.client())
 	delete(ob, "tag")
-	// UDP (QUIC, DNS, calls) through the TCP hop.
-	ob["packet_encoding"] = "xudp"
+	if h.protocol() == VLESS {
+		// UDP (QUIC, DNS, calls) through the TCP hop.
+		ob["packet_encoding"] = "xudp"
+	}
 	return ob
 }
 

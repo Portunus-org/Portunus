@@ -46,11 +46,12 @@ export function JoinCommand({ node }: { node: Node }) {
       </div>
     )
 
-  const ports = [join.agentPort, ...(join.hopPort ? [join.hopPort] : [])].join(", ")
+  const hopIsUdp = join.hopProtocol === "hysteria2" && !!join.hopPort
+  const tcpPorts = [join.agentPort, ...(join.hopPort && !hopIsUdp ? [join.hopPort] : [])].join(", ")
   return (
     <div className="grid gap-5 text-sm">
       <div className="grid gap-1 text-muted-foreground">
-        <p>{t("nodeWizard.run.firewall", { ports })}</p>
+        <p>{hopIsUdp ? t("nodeWizard.run.firewallUdp", { tcp: tcpPorts, udp: String(join.hopPort) }) : t("nodeWizard.run.firewall", { ports: tcpPorts })}</p>
         {node.isEntry && <p>{t("nodeWizard.run.firewallEntry")}</p>}
       </div>
       {join.copyImage && <Command label={t("nodeWizard.run.copyImage")} hint={t("nodeWizard.run.copyImageHint")} value={join.copyImage} />}

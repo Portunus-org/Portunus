@@ -337,6 +337,7 @@ export default function NodesPage() {
                             isEntry: n.isEntry,
                             enabled: !n.enabled,
                             hopPort: n.hopPort,
+                            hopProtocol: n.hopProtocol,
                             agentPort: n.agentPort,
                           }),
                         t(n.enabled ? "nodes.toast.disabled" : "nodes.toast.enabled")

@@ -42,9 +42,10 @@ type EntryCert struct {
 // NodeSettings are the public parameters of a node.
 type NodeSettings struct {
 	// Agent nodes.
-	AgentPort int            `json:"agentPort,omitempty"`
-	HopPort   int            `json:"hopPort,omitempty"`
-	Hop       proxy.Settings `json:"hop,omitzero"`
+	AgentPort   int            `json:"agentPort,omitempty"`
+	HopPort     int            `json:"hopPort,omitempty"`
+	HopProtocol proxy.Protocol `json:"hopProtocol,omitempty"`
+	Hop         proxy.Settings `json:"hop,omitzero"`
 	// JoinedAt is when the node first answered the panel; until then it is
 	// not offered to clients as an entry point.
 	JoinedAt *time.Time `json:"joinedAt,omitempty"`
@@ -65,8 +66,9 @@ type NodeSettings struct {
 
 // NodeSecret is the private material of a node; stored encrypted.
 type NodeSecret struct {
-	HopSecret proxy.Secret `json:"hopSecret,omitzero"`
-	HopUUID   string       `json:"hopUuid,omitempty"`
+	HopSecret   proxy.Secret `json:"hopSecret,omitzero"`
+	HopUUID     string       `json:"hopUuid,omitempty"`
+	HopPassword string       `json:"hopPassword,omitempty"`
 	// AgentCert and AgentKey are the node's control-channel certificate,
 	// kept so the join command can be shown again.
 	AgentCert string `json:"agentCert,omitempty"`
@@ -94,8 +96,19 @@ type Node struct {
 	CreatedAt time.Time
 }
 
+func (n Node) hopProtocol() proxy.Protocol {
+	return proxy.NormalizeHopProtocol(n.Settings.HopProtocol)
+}
+
 func (n Node) hop() proxy.Hop {
-	return proxy.Hop{Port: n.Settings.HopPort, Settings: n.Settings.Hop, Secret: n.Secret.HopSecret, UUID: n.Secret.HopUUID}
+	return proxy.Hop{
+		Protocol: n.hopProtocol(),
+		Port:     n.Settings.HopPort,
+		Settings: n.Settings.Hop,
+		Secret:   n.Secret.HopSecret,
+		UUID:     n.Secret.HopUUID,
+		Password: n.Secret.HopPassword,
+	}
 }
 
 // exit is the outbound other servers use to send traffic out through n.
@@ -167,8 +180,9 @@ type NodeInput struct {
 	IsEntry bool
 	Enabled bool
 	// Agent nodes; zero means the default.
-	HopPort   int
-	AgentPort int
+	HopPort     int
+	HopProtocol proxy.Protocol
+	AgentPort   int
 	// Link is the share link of an imported proxy (creation only).
 	Link string
 	// Standby: keep a copy of the panel on the node (agent nodes).
@@ -208,12 +222,16 @@ func (c *Core) validateNode(ctx context.Context, id int64, in *NodeInput) error 
 	if !in.IsExit && !in.IsEntry && !in.Standby {
 		return invalid("roles", "roles_required")
 	}
+	if in.HopProtocol != "" && in.HopProtocol != proxy.VLESS && in.HopProtocol != proxy.Hysteria2 {
+		return invalid("hopProtocol", "unsupported")
+	}
+	hopProto := proxy.NormalizeHopProtocol(in.HopProtocol)
 	if in.AgentPort == 0 {
 		in.AgentPort = agent.DefaultPort
 	}
 	if in.HopPort == 0 {
 		in.HopPort = defaultHopPort
-		if in.IsEntry {
+		if in.IsEntry && hopProto == proxy.VLESS {
 			in.HopPort = entryHopPort
 		}
 	}
@@ -223,7 +241,7 @@ func (c *Core) validateNode(ctx context.Context, id int64, in *NodeInput) error 
 	if !validPort(in.HopPort) {
 		return invalid("hopPort", "out_of_range")
 	}
-	if in.IsExit && in.HopPort == in.AgentPort {
+	if in.IsExit && hopProto == proxy.VLESS && in.HopPort == in.AgentPort {
 		return invalid("hopPort", "port_conflict")
 	}
 	// On an entry point the inbounds listen too.
@@ -233,13 +251,13 @@ func (c *Core) validateNode(ctx context.Context, id int64, in *NodeInput) error 
 			return err
 		}
 		for _, r := range rows {
-			if !proxy.Protocol(r.Protocol).UsesTCP() {
-				continue
-			}
+			p := proxy.Protocol(r.Protocol)
 			if in.IsExit && r.Port == in.HopPort {
-				return invalid("hopPort", "port_conflict")
+				if (hopProto == proxy.VLESS && p.UsesTCP()) || (hopProto == proxy.Hysteria2 && p.UsesUDP()) {
+					return invalid("hopPort", "port_conflict")
+				}
 			}
-			if r.Port == in.AgentPort {
+			if p.UsesTCP() && r.Port == in.AgentPort {
 				return invalid("agentPort", "port_conflict")
 			}
 		}
@@ -289,13 +307,24 @@ func (c *Core) CreateNode(ctx context.Context, in NodeInput) (Node, error) {
 		return Node{}, err
 	}
 	if in.Kind == NodeAgent {
-		hop, err := proxy.NewHop(in.HopPort, c.hopCamouflage(ctx))
+		hopProto := proxy.NormalizeHopProtocol(in.HopProtocol)
+		var ca *proxy.CA
+		if hopProto == proxy.Hysteria2 {
+			var err error
+			if ca, err = c.CA(ctx); err != nil {
+				return Node{}, err
+			}
+		}
+		hop, err := proxy.NewHopWithProtocol(hopProto, in.HopPort, c.hopCamouflage(ctx), ca, in.Address)
 		if err != nil {
 			return Node{}, err
 		}
 		set.AgentPort, set.HopPort, set.Hop = in.AgentPort, in.HopPort, hop.Settings
+		if hopProto == proxy.Hysteria2 {
+			set.HopProtocol = proxy.Hysteria2
+		}
 		set.Standby = in.Standby
-		sec.HopSecret, sec.HopUUID = hop.Secret, hop.UUID
+		sec.HopSecret, sec.HopUUID, sec.HopPassword = hop.Secret, hop.UUID, hop.Password
 		if sec.AgentCert, sec.AgentKey, err = proxy.NodeCertificate(in.Address); err != nil {
 			return Node{}, err
 		}
@@ -349,13 +378,71 @@ func (c *Core) saveNode(ctx context.Context, n Node) error {
 	return err
 }
 
-// UpdateNode changes the name, roles and ports of a node. Its address and
-// keys stay: a server that moved is removed and joined again.
+// ensureHopMaterial generates or renews the hop keys/certificates required by
+// proto while keeping the other protocol's material intact so switching back
+// (or rolling back a failed live switch) never loses existing credentials.
+func (c *Core) ensureHopMaterial(ctx context.Context, n *Node, proto proxy.Protocol) (bool, error) {
+	proto = proxy.NormalizeHopProtocol(proto)
+	if proto == proxy.Hysteria2 {
+		ca, err := c.CA(ctx)
+		if err != nil {
+			return false, err
+		}
+		changed := false
+		if n.Secret.HopPassword == "" {
+			n.Secret.HopPassword = proxy.NewPassword()
+			changed = true
+		}
+		exp, err := proxy.CertExpiry(n.Settings.Hop.Certificate)
+		needCert := n.Settings.Hop.ServerName == "" ||
+			n.Settings.Hop.ServerName != n.Address ||
+			n.Secret.HopSecret.TLSKey == "" ||
+			err != nil ||
+			time.Until(exp) < proxy.LeafRenewBefore ||
+			n.Settings.Hop.CACertificate != ca.CertPEM
+		if needCert {
+			certPEM, keyPEM, sum, _, err := ca.Issue(n.Address)
+			if err != nil {
+				return false, err
+			}
+			n.Settings.Hop.ServerName = n.Address
+			n.Settings.Hop.TLSMode = proxy.TLSSelfSigned
+			n.Settings.Hop.Certificate = certPEM
+			n.Settings.Hop.CertSHA256 = sum
+			n.Settings.Hop.CACertificate = ca.CertPEM
+			n.Secret.HopSecret.TLSKey = keyPEM
+			changed = true
+		}
+		return changed, nil
+	}
+	if n.Settings.Hop.RealityPublicKey != "" && n.Secret.HopSecret.RealityPrivateKey != "" && n.Secret.HopUUID != "" {
+		return false, nil
+	}
+	hop, err := proxy.NewHop(n.Settings.HopPort, c.hopCamouflage(ctx))
+	if err != nil {
+		return false, err
+	}
+	n.Settings.Hop.RealityServer = hop.Settings.RealityServer
+	n.Settings.Hop.RealityServerPort = hop.Settings.RealityServerPort
+	n.Settings.Hop.RealityPublicKey = hop.Settings.RealityPublicKey
+	n.Settings.Hop.RealityShortID = hop.Settings.RealityShortID
+	n.Secret.HopSecret.RealityPrivateKey = hop.Secret.RealityPrivateKey
+	n.Secret.HopUUID = hop.UUID
+	return true, nil
+}
+
+// UpdateNode changes the name, roles, hop protocol and ports of a node. Its
+// address and control keys stay: a server that moved is removed and joined
+// again. When switching the hop protocol on a live joined exit node, the new
+// connection is probed and rolled back automatically if it fails.
 func (c *Core) UpdateNode(ctx context.Context, id int64, in NodeInput) (Node, error) {
 	n, err := c.Node(ctx, id)
 	if err != nil {
 		return Node{}, err
 	}
+	prev := n
+	oldProto := n.hopProtocol()
+	oldPort := n.Settings.HopPort
 	in.Kind, in.Address = n.Kind, n.Address
 	if in.Kind == NodeAgent {
 		if in.HopPort == 0 {
@@ -363,6 +450,9 @@ func (c *Core) UpdateNode(ctx context.Context, id int64, in NodeInput) (Node, er
 		}
 		if in.AgentPort == 0 {
 			in.AgentPort = n.Settings.AgentPort
+		}
+		if in.HopProtocol == "" {
+			in.HopProtocol = n.Settings.HopProtocol
 		}
 	}
 	if err := c.validateNode(ctx, id, &in); err != nil {
@@ -375,17 +465,103 @@ func (c *Core) UpdateNode(ctx context.Context, id int64, in NodeInput) (Node, er
 			return Node{}, invalid("node", "node_in_use")
 		}
 	}
+	newProto := oldProto
+	if n.Kind == NodeAgent {
+		newProto = proxy.NormalizeHopProtocol(in.HopProtocol)
+	}
 	n.Name, n.IsExit, n.IsEntry, n.Enabled = in.Name, in.IsExit, in.IsEntry, in.Enabled
 	if n.Kind == NodeAgent {
 		n.Settings.HopPort, n.Settings.AgentPort = in.HopPort, in.AgentPort
+		if newProto == proxy.Hysteria2 {
+			n.Settings.HopProtocol = proxy.Hysteria2
+		} else {
+			n.Settings.HopProtocol = ""
+		}
 		n.Settings.Standby = in.Standby
+		if _, err := c.ensureHopMaterial(ctx, &n, newProto); err != nil {
+			return Node{}, err
+		}
 	}
 	if err := c.saveNode(ctx, n); err != nil {
 		return Node{}, err
 	}
 	c.dropNodeClient(id)
 	c.Reconcile(ctx)
+
+	// Verify live inter-node switch when changing hop protocol (or port of a
+	// Hysteria2 hop) on an already-joined, enabled exit node with a running
+	// local sing-box control API.
+	liveHopChange := n.Kind == NodeAgent && n.IsExit && n.Enabled && n.Settings.JoinedAt != nil &&
+		(oldProto != newProto || (newProto == proxy.Hysteria2 && oldPort != n.Settings.HopPort))
+	if liveHopChange && c.controlAPI != "" && c.mgr.Status().PID != 0 {
+		if err := c.verifyHopSwitch(ctx, &n); err != nil {
+			// Restore previous node settings and re-sync both ends.
+			prev.Name = n.Name
+			prev.IsExit = n.IsExit
+			prev.IsEntry = n.IsEntry
+			prev.Enabled = n.Enabled
+			prev.Settings.AgentPort = n.Settings.AgentPort
+			prev.Settings.Standby = n.Settings.Standby
+			if saveErr := c.saveNode(ctx, prev); saveErr != nil {
+				c.log.Error("rollback node hop failed", "node", n.Name, "err", saveErr)
+			}
+			c.dropNodeClient(id)
+			c.Reconcile(ctx)
+			c.pushNodeConfig(ctx, &prev)
+			return Node{}, invalid("hopProtocol", "hop_probe_failed")
+		}
+	}
 	return n, nil
+}
+
+func (c *Core) pushNodeConfig(ctx context.Context, n *Node) error {
+	pctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	inbounds, err := c.Inbounds(pctx)
+	if err != nil {
+		return err
+	}
+	clients, err := c.activeClients(pctx)
+	if err != nil {
+		return err
+	}
+	cfg, err := c.nodeConfig(pctx, n, inbounds, clients)
+	if err != nil {
+		return err
+	}
+	cl, err := c.nodeClient(pctx, *n)
+	if err != nil {
+		return err
+	}
+	_, err = cl.SetConfig(pctx, cfg)
+	return err
+}
+
+func (c *Core) verifyHopSwitch(ctx context.Context, n *Node) error {
+	if err := c.pushNodeConfig(ctx, n); err != nil {
+		return err
+	}
+	// Give local sing-box a moment to apply the new outbound, then probe.
+	client := &http.Client{Timeout: 4 * time.Second}
+	tag := proxy.ExitTag(n.ID)
+	var lastErr error
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(750 * time.Millisecond):
+		}
+		if _, err := c.probeExit(ctx, client, tag); err == nil {
+			return nil
+		} else {
+			lastErr = err
+		}
+	}
+	if lastErr == nil {
+		lastErr = errors.New("hop probe timed out")
+	}
+	return lastErr
 }
 
 // exitInUse reports whether a rule or the default route sends traffic
@@ -481,8 +657,9 @@ type NodeJoin struct {
 	// InstallDocker is for a server that has no Docker yet.
 	InstallDocker string `json:"installDocker"`
 	// Ports to open on the server's firewall.
-	AgentPort int `json:"agentPort"`
-	HopPort   int `json:"hopPort,omitempty"`
+	AgentPort   int            `json:"agentPort"`
+	HopPort     int            `json:"hopPort,omitempty"`
+	HopProtocol proxy.Protocol `json:"hopProtocol,omitempty"`
 }
 
 func (c *Core) NodeJoin(ctx context.Context, id int64) (NodeJoin, error) {
@@ -532,6 +709,7 @@ func (c *Core) NodeJoin(ctx context.Context, id int64) (NodeJoin, error) {
 	}
 	if n.IsExit {
 		out.HopPort = n.Settings.HopPort
+		out.HopProtocol = n.hopProtocol()
 	}
 	if local {
 		out.CopyImage = "docker save " + c.nodeImage + " | ssh " + n.Address + " sudo docker load"
@@ -795,6 +973,13 @@ func (c *Core) nodeConfig(ctx context.Context, n *Node, inbounds []proxy.Inbound
 	}
 	var hop *proxy.Hop
 	if n.IsExit {
+		if changed, err := c.ensureHopMaterial(ctx, n, n.hopProtocol()); err != nil {
+			return nil, err
+		} else if changed {
+			if err := c.saveNode(ctx, *n); err != nil {
+				return nil, err
+			}
+		}
 		h := n.hop()
 		hop = &h
 	}
