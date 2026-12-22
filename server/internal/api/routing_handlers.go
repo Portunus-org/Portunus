@@ -53,8 +53,9 @@ type nodeDTO struct {
 	IsEntry bool   `json:"isEntry"`
 	Enabled bool   `json:"enabled"`
 	// Agent nodes.
-	AgentPort int `json:"agentPort,omitempty"`
-	HopPort   int `json:"hopPort,omitempty"`
+	AgentPort   int            `json:"agentPort,omitempty"`
+	HopPort     int            `json:"hopPort,omitempty"`
+	HopProtocol proxy.Protocol `json:"hopProtocol,omitempty"`
 	// Joined: the server has answered the panel at least once.
 	Joined bool `json:"joined"`
 	// Standby: the node keeps a sealed copy of the panel.
@@ -73,7 +74,8 @@ func (s *Server) nodeDTO(n core.Node) nodeDTO {
 	d := nodeDTO{
 		ID: n.ID, Name: n.Name, Kind: n.Kind, Address: n.Address, IsExit: n.IsExit, IsEntry: n.IsEntry,
 		Enabled: n.Enabled, AgentPort: n.Settings.AgentPort, HopPort: n.Settings.HopPort,
-		Joined: n.Settings.JoinedAt != nil || n.Kind == core.NodeLink, Protocol: n.Settings.Protocol, Port: n.Settings.Port,
+		HopProtocol: n.Settings.HopProtocol,
+		Joined:      n.Settings.JoinedAt != nil || n.Kind == core.NodeLink, Protocol: n.Settings.Protocol, Port: n.Settings.Port,
 		Location: n.Settings.Location, CreatedAt: n.CreatedAt, Status: s.core.NodeStatus(n.ID),
 		Standby: n.Settings.Standby,
 	}
@@ -104,22 +106,23 @@ func (s *Server) handleListNodes(w http.ResponseWriter, r *http.Request) {
 }
 
 type nodeRequest struct {
-	Name      string `json:"name"`
-	Kind      string `json:"kind"`
-	Address   string `json:"address"`
-	IsExit    bool   `json:"isExit"`
-	IsEntry   bool   `json:"isEntry"`
-	Enabled   *bool  `json:"enabled"`
-	HopPort   int    `json:"hopPort"`
-	AgentPort int    `json:"agentPort"`
-	Link      string `json:"link"`
-	Standby   bool   `json:"standby"`
+	Name        string         `json:"name"`
+	Kind        string         `json:"kind"`
+	Address     string         `json:"address"`
+	IsExit      bool           `json:"isExit"`
+	IsEntry     bool           `json:"isEntry"`
+	Enabled     *bool          `json:"enabled"`
+	HopPort     int            `json:"hopPort"`
+	HopProtocol proxy.Protocol `json:"hopProtocol"`
+	AgentPort   int            `json:"agentPort"`
+	Link        string         `json:"link"`
+	Standby     bool           `json:"standby"`
 }
 
 func (req nodeRequest) input() core.NodeInput {
 	return core.NodeInput{
 		Name: req.Name, Kind: req.Kind, Address: req.Address, IsExit: req.IsExit, IsEntry: req.IsEntry,
-		Enabled: req.Enabled == nil || *req.Enabled, HopPort: req.HopPort, AgentPort: req.AgentPort, Link: req.Link, Standby: req.Standby,
+		Enabled: req.Enabled == nil || *req.Enabled, HopPort: req.HopPort, HopProtocol: req.HopProtocol, AgentPort: req.AgentPort, Link: req.Link, Standby: req.Standby,
 	}
 }
 

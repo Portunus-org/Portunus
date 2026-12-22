@@ -403,6 +403,7 @@ export interface GeoLocation {
 
 export type NodeKind = "agent" | "link"
 export type NodeState = "online" | "offline" | "pending" | "rejected"
+export type HopProtocol = "vless" | "hysteria2"
 
 /** Another server of the installation, or a proxy imported from a link. */
 export interface Node {
@@ -417,6 +418,7 @@ export interface Node {
   enabled: boolean
   agentPort?: number
   hopPort?: number
+  hopProtocol?: HopProtocol
   /** The server has answered the panel at least once. */
   joined: boolean
   /** Keeps a sealed copy of the panel. */
@@ -465,6 +467,7 @@ export interface NodeInput {
   isEntry?: boolean
   enabled?: boolean
   hopPort?: number
+  hopProtocol?: HopProtocol
   agentPort?: number
   link?: string
   standby?: boolean
@@ -508,6 +511,7 @@ export interface NodeJoin {
   installDocker: string
   agentPort: number
   hopPort?: number
+  hopProtocol?: HopProtocol
 }
 
 export type RouteAction = "direct" | "block" | "auto" | "node"

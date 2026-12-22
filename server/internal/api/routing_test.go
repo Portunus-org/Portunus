@@ -417,3 +417,68 @@ func bundleClientTLS(t *testing.T, b agent.Bundle) *tls.Config {
 	}
 	return &tls.Config{RootCAs: pool}
 }
+
+func TestNodeHopProtocolAndUpgrade(t *testing.T) {
+	e := newTestEnv(t)
+	h := map[string]string{csrfHeader: e.loginFresh(t)}
+
+	// Create TCP VLESS inbound on 443 and UDP Hysteria2 inbound on 9443.
+	if resp, body := e.do(t, "POST", "/api/inbounds", map[string]any{"protocol": "vless", "port": 443, "realityServer": "www.microsoft.com"}, h); resp.StatusCode != 201 {
+		t.Fatalf("vless inbound: %d %v", resp.StatusCode, body)
+	}
+	if resp, body := e.do(t, "POST", "/api/inbounds", map[string]any{"protocol": "hysteria2", "port": 9443, "serverName": "proxy.example.com"}, h); resp.StatusCode != 201 {
+		t.Fatalf("hy2 inbound: %d %v", resp.StatusCode, body)
+	}
+
+	// Reject unsupported hop protocol.
+	if resp, body := e.do(t, "POST", "/api/nodes", map[string]any{
+		"kind": "agent", "name": "Bad", "address": "203.0.113.50", "isExit": true, "hopProtocol": "wireguard",
+	}, h); resp.StatusCode != 400 || body["field"] != "hopProtocol" {
+		t.Fatalf("bad hopProtocol: %d %v", resp.StatusCode, body)
+	}
+
+	// Legacy creation without hopProtocol stays VLESS/REALITY.
+	resp, legacy := e.do(t, "POST", "/api/nodes", map[string]any{
+		"kind": "agent", "name": "Legacy", "address": "203.0.113.51", "isExit": true, "isEntry": true,
+	}, h)
+	if resp.StatusCode != 201 || legacy["hopPort"] != float64(8443) || (legacy["hopProtocol"] != nil && legacy["hopProtocol"] != "") {
+		t.Fatalf("legacy node: %d %v", resp.StatusCode, legacy)
+	}
+	legacyID := strconv.FormatInt(int64(legacy["id"].(float64)), 10)
+	resp, join := e.do(t, "GET", "/api/nodes/"+legacyID+"/join", nil, nil)
+	if resp.StatusCode != 200 || join["hopProtocol"] != "vless" || join["hopPort"] != float64(8443) {
+		t.Fatalf("legacy join: %d %v", resp.StatusCode, join)
+	}
+
+	// Updating without hopProtocol preserves existing protocol (backward compatible with old UI/API).
+	if resp, body := e.do(t, "PUT", "/api/nodes/"+legacyID, map[string]any{
+		"name": "Legacy-2", "isExit": true, "isEntry": true, "hopPort": 8443, "agentPort": agent.DefaultPort,
+	}, h); resp.StatusCode != 200 || (body["hopProtocol"] != nil && body["hopProtocol"] != "") {
+		t.Fatalf("legacy update: %d %v", resp.StatusCode, body)
+	}
+
+	// Switch legacy node VLESS -> Hysteria2 on UDP 443 (coexists with TCP VLESS on 443!).
+	if resp, body := e.do(t, "PUT", "/api/nodes/"+legacyID, map[string]any{
+		"name": "Legacy-2", "isExit": true, "isEntry": true, "hopPort": 443, "hopProtocol": "hysteria2", "agentPort": agent.DefaultPort,
+	}, h); resp.StatusCode != 200 || body["hopProtocol"] != "hysteria2" || body["hopPort"] != float64(443) {
+		t.Fatalf("switch to hysteria2: %d %v", resp.StatusCode, body)
+	}
+	resp, join = e.do(t, "GET", "/api/nodes/"+legacyID+"/join", nil, nil)
+	if resp.StatusCode != 200 || join["hopProtocol"] != "hysteria2" || join["hopPort"] != float64(443) {
+		t.Fatalf("hy2 join: %d %v", resp.StatusCode, join)
+	}
+
+	// Hysteria2 hop port conflict with UDP Hysteria2 inbound on 9443 is rejected.
+	if resp, body := e.do(t, "PUT", "/api/nodes/"+legacyID, map[string]any{
+		"name": "Legacy-2", "isExit": true, "isEntry": true, "hopPort": 9443, "hopProtocol": "hysteria2", "agentPort": agent.DefaultPort,
+	}, h); resp.StatusCode != 400 || body["field"] != "hopPort" {
+		t.Fatalf("udp conflict: %d %v", resp.StatusCode, body)
+	}
+
+	// Switch back Hysteria2 -> VLESS on TCP 8443 (old REALITY keys were preserved).
+	if resp, body := e.do(t, "PUT", "/api/nodes/"+legacyID, map[string]any{
+		"name": "Legacy-2", "isExit": true, "isEntry": true, "hopPort": 8443, "hopProtocol": "vless", "agentPort": agent.DefaultPort,
+	}, h); resp.StatusCode != 200 || (body["hopProtocol"] != nil && body["hopProtocol"] != "") || body["hopPort"] != float64(8443) {
+		t.Fatalf("switch back to vless: %d %v", resp.StatusCode, body)
+	}
+}

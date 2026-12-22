@@ -769,3 +769,57 @@ func TestPerChainDefaultRoutes(t *testing.T) {
 		})
 	}
 }
+
+func TestHysteria2HopAndLegacyDefault(t *testing.T) {
+	caCert, caKey, err := NewCA()
+	if err != nil {
+		t.Fatalf("NewCA: %v", err)
+	}
+	ca, err := ParseCA(caCert, caKey)
+	if err != nil {
+		t.Fatalf("ParseCA: %v", err)
+	}
+	hy, err := NewHopWithProtocol(Hysteria2, 8443, "", ca, "exit.example.com")
+	if err != nil {
+		t.Fatalf("NewHopWithProtocol hysteria2: %v", err)
+	}
+	if hy.Protocol != Hysteria2 || hy.Password == "" || hy.Settings.CACertificate == "" || hy.Secret.TLSKey == "" {
+		t.Fatalf("unexpected hysteria2 hop: %+v", hy)
+	}
+	ob := hy.Outbound("exit.example.com")
+	if ob["type"] != "hysteria2" || ob["server_port"] != 8443 || ob["password"] != hy.Password {
+		t.Fatalf("unexpected hysteria2 outbound: %v", ob)
+	}
+	if _, hasPacketEncoding := ob["packet_encoding"]; hasPacketEncoding {
+		t.Fatalf("hysteria2 outbound must not set packet_encoding: %v", ob)
+	}
+	raw, err := NodeConfig(&hy, nil)
+	if err != nil {
+		t.Fatalf("NodeConfig hysteria2: %v", err)
+	}
+	var cfg map[string]any
+	if err := json.Unmarshal(raw, &cfg); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	ins := cfg["inbounds"].([]any)
+	if len(ins) != 1 || ins[0].(map[string]any)["type"] != "hysteria2" {
+		t.Fatalf("expected hysteria2 inbound, got %v", ins)
+	}
+	singBoxCheck(t, raw)
+
+	// Legacy hop without Protocol defaults to VLESS/REALITY with xudp.
+	legacy, err := NewHop(8443, "www.microsoft.com")
+	if err != nil {
+		t.Fatalf("NewHop: %v", err)
+	}
+	legacy.Protocol = ""
+	lob := legacy.Outbound("exit.example.com")
+	if lob["type"] != "vless" || lob["packet_encoding"] != "xudp" {
+		t.Fatalf("unexpected legacy outbound: %v", lob)
+	}
+	lraw, err := NodeConfig(&legacy, nil)
+	if err != nil {
+		t.Fatalf("NodeConfig legacy: %v", err)
+	}
+	singBoxCheck(t, lraw)
+}

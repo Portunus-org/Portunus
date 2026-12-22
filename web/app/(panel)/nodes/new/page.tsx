@@ -16,8 +16,9 @@ import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup } from "@/components/ui/radio-group"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { api, type Node, type NodeKind } from "@/lib/api"
+import { api, type HopProtocol, type Node, type NodeKind } from "@/lib/api"
 import { useI18n } from "@/lib/i18n"
 import { useFormErrors } from "@/lib/form-errors"
 import { useSession } from "@/lib/session"
@@ -170,6 +171,7 @@ export default function NewNodePage() {
   const [isExit, setIsExit] = React.useState(true)
   const [isEntry, setIsEntry] = React.useState(false)
   const [standby, setStandby] = React.useState(false)
+  const [hopProtocol, setHopProtocol] = React.useState<HopProtocol>("vless")
   const [link, setLink] = React.useState("")
   const [pending, setPending] = React.useState(false)
   const { errors, clear, fail } = useFormErrors()
@@ -195,6 +197,7 @@ export default function NewNodePage() {
                 isExit,
                 isEntry,
                 standby,
+                hopProtocol: isExit ? hopProtocol : undefined,
               }
             : { kind, name: name.trim(), link: link.trim() }
         )
@@ -310,6 +313,26 @@ export default function NewNodePage() {
                 </Field>
               </FieldGroup>
             </div>
+            {isExit && (
+              <FormField
+                id="hopProtocol"
+                error={errors.hopProtocol}
+                label={t("nodes.form.hopProtocol")}
+                hint={t(hopProtocol === "hysteria2" ? "nodes.form.hopPortUdpHint" : "nodes.form.hopPortTcpHint")}
+              >
+                <Select value={hopProtocol} onValueChange={(v) => setHopProtocol(v as HopProtocol)}>
+                  <SelectTrigger id="hopProtocol" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="vless">{t("nodes.form.hopProtocol.vless")}</SelectItem>
+                      <SelectItem value="hysteria2">{t("nodes.form.hopProtocol.hysteria2")}</SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </FormField>
+            )}
           </>
         )}
 
