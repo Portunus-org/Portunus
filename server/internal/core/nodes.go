@@ -4,10 +4,13 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"github.com/Portunus-org/Portunus/server/internal/backup"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -200,7 +203,7 @@ func validPort(p int) bool { return p >= 1 && p <= 65535 }
 
 func (c *Core) validateNode(ctx context.Context, id int64, in *NodeInput) error {
 	in.Name = strings.TrimSpace(in.Name)
-	in.Address = strings.TrimSpace(strings.ToLower(in.Address))
+	in.Address = strings.TrimSuffix(strings.TrimSpace(strings.ToLower(in.Address)), ".")
 	if in.Name == "" {
 		return invalid("name", "required")
 	}
@@ -431,20 +434,38 @@ func (c *Core) ensureHopMaterial(ctx context.Context, n *Node, proto proxy.Proto
 	return true, nil
 }
 
-// UpdateNode changes the name, roles, hop protocol and ports of a node. Its
-// address and control keys stay: a server that moved is removed and joined
-// again. When switching the hop protocol on a live joined exit node, the new
-// connection is probed and rolled back automatically if it fails.
+// UpdateNode changes the name, roles, hop protocol, ports and — for a server
+// of ours — its address. A server that moved keeps its identity and its
+// control-channel keys: the new address is resolved and probed before anything
+// is changed, so the node is neither removed, rejoined nor restarted. When
+// switching the hop protocol on a live joined exit node, the new connection is
+// probed and rolled back automatically if it fails.
 func (c *Core) UpdateNode(ctx context.Context, id int64, in NodeInput) (Node, error) {
 	n, err := c.Node(ctx, id)
 	if err != nil {
 		return Node{}, err
 	}
 	prev := n
+	// The entry certificates and keys are maps shared with n; entryInbounds
+	// rewrites them in place when the address moves, so keep an independent
+	// snapshot for the rollback to restore.
+	prev.Settings.EntryCerts = maps.Clone(n.Settings.EntryCerts)
+	prev.Secret.EntryKeys = maps.Clone(n.Secret.EntryKeys)
 	oldProto := n.hopProtocol()
 	oldPort := n.Settings.HopPort
-	in.Kind, in.Address = n.Kind, n.Address
-	if in.Kind == NodeAgent {
+	in.Kind = n.Kind
+	switch n.Kind {
+	case NodeLink:
+		// A third-party share link keeps the address it was imported with.
+		in.Address = n.Address
+	case NodeAgent:
+		if strings.TrimSpace(in.Address) == "" {
+			// Callers that only toggle a role or the switch leave the address
+			// out; it stands as it is.
+			in.Address = n.Address
+		} else {
+			in.Address = strings.TrimSuffix(strings.TrimSpace(strings.ToLower(in.Address)), ".")
+		}
 		if in.HopPort == 0 {
 			in.HopPort = n.Settings.HopPort
 		}
@@ -465,12 +486,68 @@ func (c *Core) UpdateNode(ctx context.Context, id int64, in NodeInput) (Node, er
 			return Node{}, invalid("node", "node_in_use")
 		}
 	}
+	addressChanged := n.Kind == NodeAgent && in.Address != n.Address
+
+	// A server that moved has to be reachable at its new address with the
+	// certificates it already holds: its control-channel certificate is kept,
+	// so nothing is re-issued and no client is dropped until the new address
+	// has answered with it.
+	var probeClient *agent.Client
+	if addressChanged {
+		if net.ParseIP(in.Address) == nil {
+			resolve := c.resolveHost
+			if resolve == nil {
+				resolve = net.DefaultResolver.LookupIPAddr
+			}
+			rctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			ips, err := resolve(rctx, in.Address)
+			cancel()
+			if err != nil || len(ips) == 0 {
+				return Node{}, invalid("address", "address_resolve_failed")
+			}
+		}
+		if n.Settings.JoinedAt != nil {
+			ca, err := c.CA(ctx)
+			if err != nil {
+				return Node{}, err
+			}
+			certPEM, keyPEM, err := c.panelCertificate(ctx, ca)
+			if err != nil {
+				return Node{}, err
+			}
+			known := []string{n.Secret.AgentCert}
+			if n.Secret.PrevAgentCert != "" {
+				known = append(known, n.Secret.PrevAgentCert)
+			}
+			probeClient, err = agent.NewClient(in.Address, in.AgentPort, known, certPEM, keyPEM)
+			if err != nil {
+				return Node{}, invalid("address", "address_unreachable")
+			}
+			pctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+			_, err = probeClient.Status(pctx)
+			cancel()
+			if err != nil {
+				probeClient.Close()
+				return Node{}, invalid("address", "address_unreachable")
+			}
+		}
+	}
+
 	newProto := oldProto
 	if n.Kind == NodeAgent {
 		newProto = proxy.NormalizeHopProtocol(in.HopProtocol)
 	}
 	n.Name, n.IsExit, n.IsEntry, n.Enabled = in.Name, in.IsExit, in.IsEntry, in.Enabled
 	if n.Kind == NodeAgent {
+		n.Address = in.Address
+		// A place looked up from the old address is stale; one set by hand
+		// stays where the operator put it.
+		if addressChanged && n.Settings.Location != nil && !n.Settings.Location.Manual {
+			n.Settings.Location = nil
+			c.geoMu.Lock()
+			delete(c.geoTried, n.ID)
+			c.geoMu.Unlock()
+		}
 		n.Settings.HopPort, n.Settings.AgentPort = in.HopPort, in.AgentPort
 		if newProto == proxy.Hysteria2 {
 			n.Settings.HopProtocol = proxy.Hysteria2
@@ -479,13 +556,48 @@ func (c *Core) UpdateNode(ctx context.Context, id int64, in NodeInput) (Node, er
 		}
 		n.Settings.Standby = in.Standby
 		if _, err := c.ensureHopMaterial(ctx, &n, newProto); err != nil {
+			if probeClient != nil {
+				probeClient.Close()
+			}
 			return Node{}, err
+		}
+		if addressChanged && n.IsEntry {
+			// The entry certificates name the old address: re-issue them for
+			// the new one before the node is saved.
+			ins, err := c.Inbounds(ctx)
+			if err != nil {
+				if probeClient != nil {
+					probeClient.Close()
+				}
+				return Node{}, err
+			}
+			if _, err := c.entryInbounds(ctx, &n, ins); err != nil {
+				if probeClient != nil {
+					probeClient.Close()
+				}
+				return Node{}, err
+			}
 		}
 	}
 	if err := c.saveNode(ctx, n); err != nil {
+		if probeClient != nil {
+			probeClient.Close()
+		}
 		return Node{}, err
 	}
-	c.dropNodeClient(id)
+	// The probe already proved the node at its new address: keep that very
+	// connection instead of dialling and shaking hands a second time.
+	if probeClient != nil {
+		c.nodeMu.Lock()
+		old := c.nodeClients[id]
+		c.nodeClients[id] = probeClient
+		c.nodeMu.Unlock()
+		if old != nil {
+			old.Close()
+		}
+	} else {
+		c.dropNodeClient(id)
+	}
 	c.Reconcile(ctx)
 
 	// Verify live inter-node switch when changing hop protocol (or port of a
@@ -509,6 +621,29 @@ func (c *Core) UpdateNode(ctx context.Context, id int64, in NodeInput) (Node, er
 			c.Reconcile(ctx)
 			c.pushNodeConfig(ctx, &prev)
 			return Node{}, invalid("hopProtocol", "hop_probe_failed")
+		}
+	}
+	// A node that moved must serve its new configuration over the channel that
+	// was just proved to reach it; when that fails, the old address stands.
+	if addressChanged && n.Enabled && n.Settings.JoinedAt != nil {
+		rollback := func() {
+			if saveErr := c.saveNode(ctx, prev); saveErr != nil {
+				c.log.Error("rollback node address failed", "node", n.Name, "err", saveErr)
+			}
+			c.dropNodeClient(id)
+			c.Reconcile(ctx)
+			c.pushNodeConfig(ctx, &prev)
+		}
+		if n.IsExit && c.controlAPI != "" && c.mgr.Status().PID != 0 {
+			if err := c.verifyHopSwitch(ctx, &n); err != nil {
+				rollback()
+				return Node{}, invalid("address", "address_probe_failed")
+			}
+		} else if n.IsExit || n.IsEntry {
+			if err := c.pushNodeConfig(ctx, &n); err != nil {
+				rollback()
+				return Node{}, invalid("address", "address_probe_failed")
+			}
 		}
 	}
 	return n, nil
@@ -719,6 +854,29 @@ func (c *Core) NodeJoin(ctx context.Context, id int64) (NodeJoin, error) {
 
 // ------------------------------------------------------------ entry points
 
+// certCoversHost reports whether a PEM certificate is valid for host: its
+// DNS names (honouring single-label wildcards) for a hostname, its IP
+// addresses for an IP. An unreadable certificate covers nothing.
+func certCoversHost(certPEM, host string) bool {
+	block, _ := pem.Decode([]byte(certPEM))
+	if block == nil {
+		return false
+	}
+	cert, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return false
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		for _, cip := range cert.IPAddresses {
+			if cip.Equal(ip) {
+				return true
+			}
+		}
+		return false
+	}
+	return certCovers(cert.DNSNames, host)
+}
+
 // entryInbounds returns the inbounds as node serves them: the same ports and
 // keys, but with certificates for the node's own address. Missing or
 // expiring certificates are issued and saved.
@@ -752,7 +910,7 @@ func (c *Core) entryInbounds(ctx context.Context, n *Node, inbounds []proxy.Inbo
 				}
 			}
 			exp, err := proxy.CertExpiry(cert.Certificate)
-			if !ok || err != nil || time.Until(exp) < proxy.LeafRenewBefore || cert.CACertificate != ca.CertPEM || n.Secret.EntryKeys[key] == "" {
+			if !ok || err != nil || time.Until(exp) < proxy.LeafRenewBefore || cert.CACertificate != ca.CertPEM || !certCoversHost(cert.Certificate, n.Address) || n.Secret.EntryKeys[key] == "" {
 				certPEM, keyPEM, sum, _, err := ca.Issue(n.Address)
 				if err != nil {
 					return nil, err
@@ -849,6 +1007,10 @@ type nodeRuntime struct {
 	geoURL   string
 	geoMu    sync.Mutex
 	geoTried map[int64]time.Time
+
+	// resolveHost resolves a hostname to its addresses before a node's
+	// address is changed; nil uses the system resolver (tests inject one).
+	resolveHost func(ctx context.Context, host string) ([]net.IPAddr, error)
 }
 
 func (c *Core) NodeStatus(id int64) NodeStatus {
