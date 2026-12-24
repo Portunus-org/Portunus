@@ -583,4 +583,4 @@ download them. The published images are scanned again every week
 A build without a tag (the development setup above) calls itself `dev` and
 starts nodes from `latest`.
 
-pnpm is required for the web part (`npm i -g pnpm@12.6.0`).
+pnpm is required for the web part (`npm i -g pnpm@12.21.0`).

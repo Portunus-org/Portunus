@@ -88,6 +88,7 @@ export function NodeDrawer({
     try {
       await api.updateNode(node.id, {
         name: String(f.get("name") ?? ""),
+        address: agent ? String(f.get("address") ?? "").trim() : undefined,
         isExit,
         isEntry,
         standby,
@@ -101,7 +102,7 @@ export function NodeDrawer({
       onSaved()
       onOpenChange(false)
     } catch (err) {
-      fail(err, ["name", "hopPort", "hopProtocol", "agentPort"])
+      fail(err, ["name", "address", "hopPort", "hopProtocol", "agentPort"])
     } finally {
       setPending(false)
     }
@@ -168,6 +169,18 @@ export function NodeDrawer({
                 </FormField>
                 {agent && (
                   <>
+                    <FormField id="address" error={errors.address} label={t("nodes.form.address")} hint={t("nodes.form.addressChangeHint")}>
+                      <Input
+                        id="address"
+                        name="address"
+                        defaultValue={node.address}
+                        maxLength={253}
+                        spellCheck={false}
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        required
+                      />
+                    </FormField>
                     <FieldGroup className="gap-3">
                       <Field orientation="horizontal">
                         <Checkbox id="isExit" checked={isExit} onCheckedChange={(v) => setIsExit(!!v)} />

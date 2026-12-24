@@ -11,7 +11,7 @@ ARG RUNTIME_IMAGE=alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e09018915
 # an x86 runner needs no emulation, which would take an hour instead of
 # minutes.
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS web
-ARG PNPM_VERSION=12.6.0
+ARG PNPM_VERSION=12.21.0
 ENV NEXT_TELEMETRY_DISABLED=1 PNPM_HOME=/pnpm PATH=/pnpm:$PATH
 RUN npm install -g pnpm@${PNPM_VERSION}
 WORKDIR /src/web

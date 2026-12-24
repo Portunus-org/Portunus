@@ -150,12 +150,19 @@ func (s *Server) handleUpdateNode(w http.ResponseWriter, r *http.Request) {
 	if !decodeJSON(w, r, &req) {
 		return
 	}
+	// Read the node before the change so the audit can name what its address
+	// was; a missing node is left for UpdateNode to report.
+	prev, prevErr := s.core.Node(r.Context(), id)
 	n, err := s.core.UpdateNode(r.Context(), id, req.input())
 	if err != nil {
 		s.writeCoreError(w, r, err)
 		return
 	}
-	s.auditAction(r, "node.update", n.Name, nil)
+	var details map[string]any
+	if prevErr == nil && prev.Address != n.Address {
+		details = map[string]any{"from": prev.Address, "to": n.Address}
+	}
+	s.auditAction(r, "node.update", n.Name, details)
 	writeJSON(w, http.StatusOK, s.nodeDTO(n))
 }
 
