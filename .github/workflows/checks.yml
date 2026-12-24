@@ -39,7 +39,7 @@ env:
   GITLEAKS_IMAGE: zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
   ZAP_IMAGE: ghcr.io/zaproxy/zaproxy@sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef
   GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.9.0
-  PNPM_VERSION: 12.6.0
+  PNPM_VERSION: 12.21.0
 
 jobs:
   source:
