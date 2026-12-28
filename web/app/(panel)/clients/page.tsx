@@ -161,7 +161,10 @@ export default function ClientsPage() {
               <span className="flex items-center gap-2 tabular-nums">
                 {formatDate(e, locale)}
                 {d > 0 && d <= 7 && (
-                  <Badge variant="outline" className="px-1.5 text-muted-foreground">
+                  <Badge
+                    variant="outline"
+                    className="border-amber-500/35 bg-amber-500/10 px-1.5 text-amber-700 dark:text-amber-300"
+                  >
                     {tp("clients.drawer.daysLeft", d)}
                   </Badge>
                 )}
@@ -278,11 +281,11 @@ export default function ClientsPage() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("common.search")}
                 aria-label={t("common.search")}
-                className="h-7 w-32 pl-8 text-sm lg:w-48"
+                className="h-8 w-32 pl-8 lg:w-48"
               />
             </div>
             {canEdit && (
-              <Button variant="outline" size="sm" onClick={() => open(null)}>
+              <Button variant="outline" size="sm" className="h-8" onClick={() => open(null)}>
                 <PlusIcon />
                 <span className="sr-only lg:not-sr-only">{t("clients.add")}</span>
               </Button>

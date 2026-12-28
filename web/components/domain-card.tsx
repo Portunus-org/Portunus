@@ -132,9 +132,17 @@ export function DomainCard() {
         <PaneTitle>{t("domain.title")}</PaneTitle>
         <PaneDescription>{t("domain.description")}</PaneDescription>
       </PaneHeader>
-      <PaneContent>
+      <PaneContent surface="card">
         <FormField id="domain-current" label={t("domain.current")} hint={t("domain.currentHint")}>
-          <div id="domain-current" data-setting="domain-current" className="grid gap-1.5">
+          <div
+            id="domain-current"
+            data-setting="domain-current"
+            className={
+              data.domain
+                ? "grid min-w-0 gap-2 rounded-lg bg-muted/45 px-3.5 py-3"
+                : "grid min-w-0 gap-2 rounded-lg border border-dashed bg-muted/45 px-3.5 py-2.5"
+            }
+          >
             {data.domain ? (
               <>
                 <span className="font-mono text-sm break-all">{data.domain}</span>
@@ -188,10 +196,10 @@ export function DomainCard() {
 
         {data.others.length > 0 && (
           <PaneGroup title={t("domain.others")}>
-            <ul className="grid gap-2" data-setting="domain-others">
+            <ul className="divide-y divide-border/60" data-setting="domain-others">
               {data.others.map((c) => (
-                <li key={c.domain} className="flex items-center justify-between gap-4 rounded-lg border px-3 py-2">
-                  <div className="grid min-w-0 gap-0.5">
+                <li key={c.domain} className="flex items-center justify-between gap-4 py-3">
+                  <div className="grid min-w-0 flex-1 gap-0.5">
                     <span className="truncate font-mono text-sm">{c.domain}</span>
                     <span className="text-xs text-muted-foreground">{certificate(c)}</span>
                   </div>
@@ -199,6 +207,7 @@ export function DomainCard() {
                     <Button
                       size="icon-sm"
                       variant="ghost"
+                      className="shrink-0"
                       aria-label={t("domain.remove.title", { domain: c.domain })}
                       onClick={() => remove(c)}
                     >
@@ -211,14 +220,14 @@ export function DomainCard() {
           </PaneGroup>
         )}
         <FormError>{errors.form}</FormError>
+        {isAdmin && !data.next && !data.own && (
+          <PaneFooter className="border-t border-border/50 pt-4">
+            <Button size="sm" onClick={move} disabled={pending || !pointsHere}>
+              {t(data.domain ? "domain.move.button" : "domain.add.button")}
+            </Button>
+          </PaneFooter>
+        )}
       </PaneContent>
-      {isAdmin && !data.next && !data.own && (
-        <PaneFooter className="border-t">
-          <Button size="sm" onClick={move} disabled={pending || !pointsHere}>
-            {t(data.domain ? "domain.move.button" : "domain.add.button")}
-          </Button>
-        </PaneFooter>
-      )}
     </Pane>
   )
 }

@@ -181,7 +181,7 @@ export function RuleDrawer({
           </DrawerHeader>
 
           <ScrollArea className={drawerScroll}>
-            <div className="flex flex-col gap-4 px-4 text-sm" onInput={clear}>
+            <div className="flex flex-col gap-4 px-4 pt-1 pb-6 text-sm" onInput={clear}>
               <FormErrorsContext.Provider value={errors}>
                 <div className="flex flex-col gap-3">
                   <Label>{t("routing.rule.what")}</Label>
@@ -245,24 +245,16 @@ export function RuleDrawer({
             </div>
           </ScrollArea>
 
-          <DrawerFooter>
-            <Button onClick={save} disabled={pending || !sourceReady(source)}>
-              {pending ? t("common.saving") : isEditing ? t("common.save") : t("routing.rule.create")}
-            </Button>
-            <div className="flex gap-2">
-              <DrawerClose asChild>
-                <Button variant="outline" className="flex-1">
-                  {t("common.cancel")}
-                </Button>
-              </DrawerClose>
-              {(rule || onDeleteDraft) && (
+          <DrawerFooter className="flex flex-row items-center justify-end gap-2 border-t border-border/60 pt-4">
+            {(rule || onDeleteDraft) && (
+              <div className="mr-auto">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="icon" aria-label={t("common.actions")} disabled={pending}>
+                    <Button variant="outline" size="icon" className="shrink-0" aria-label={t("common.actions")} disabled={pending}>
                       <EllipsisVerticalIcon />
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuContent align="start" className="w-44">
                     <DropdownMenuItem
                       variant="destructive"
                       onSelect={() => {
@@ -284,8 +276,16 @@ export function RuleDrawer({
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              )}
-            </div>
+              </div>
+            )}
+            <DrawerClose asChild>
+              <Button variant="outline" className="min-w-0 flex-1 sm:flex-none">
+                {t("common.cancel")}
+              </Button>
+            </DrawerClose>
+            <Button onClick={save} disabled={pending || !sourceReady(source)} className="min-w-0 flex-1 sm:flex-none">
+              {pending ? t("common.saving") : isEditing ? t("common.save") : t("routing.rule.create")}
+            </Button>
           </DrawerFooter>
         </DrawerContent>
       </Drawer>

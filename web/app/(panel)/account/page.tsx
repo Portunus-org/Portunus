@@ -45,18 +45,18 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="grid gap-4 px-4 lg:px-6">
+    <div className="mx-auto grid w-full max-w-3xl gap-6 px-4 lg:px-6">
       <Card>
-        <CardHeader>
+        <CardHeader className="gap-1.5">
           <CardTitle>{t("account.profile")}</CardTitle>
         </CardHeader>
         <CardContent className="flex items-center gap-4">
-          <Avatar className="size-12">
-            <AvatarFallback>{user.username.slice(0, 2).toUpperCase()}</AvatarFallback>
+          <Avatar className="size-12 ring-1 ring-border/60">
+            <AvatarFallback className="font-medium">{user.username.slice(0, 2).toUpperCase()}</AvatarFallback>
           </Avatar>
-          <div className="grid">
+          <div className="grid min-w-0 gap-1">
             <span className="font-medium">{user.displayName || user.username}</span>
-            <span className="text-sm text-muted-foreground">
+            <span className="text-sm leading-relaxed text-muted-foreground">
               {user.displayName ? `${user.username}, ` : ""}
               {t(`role.${user.role}`)}
             </span>
@@ -65,19 +65,19 @@ export default function AccountPage() {
       </Card>
       {user.sso ? (
         <Card>
-          <CardHeader>
+          <CardHeader className="gap-1.5">
             <CardTitle>{t("account.password")}</CardTitle>
-            <CardDescription>{t("account.ssoHint")}</CardDescription>
+            <CardDescription className="leading-relaxed">{t("account.ssoHint")}</CardDescription>
           </CardHeader>
         </Card>
       ) : (
         <Card>
           <form onSubmit={onSubmit} className="contents" noValidate>
-            <CardHeader>
+            <CardHeader className="gap-1.5">
               <CardTitle>{t("account.password")}</CardTitle>
-              <CardDescription>{t("account.passwordHint")}</CardDescription>
+              <CardDescription className="leading-relaxed">{t("account.passwordHint")}</CardDescription>
             </CardHeader>
-            <CardContent className="grid max-w-md gap-6">
+            <CardContent className="grid gap-5">
               <FormField id="current" error={errors.current} label={t("account.current")}>
                 <Input id="current" name="current" type="password" autoComplete="current-password" required />
               </FormField>
@@ -89,8 +89,8 @@ export default function AccountPage() {
               </FormField>
               <FormError>{errors.form}</FormError>
             </CardContent>
-            <CardFooter className="border-t">
-              <Button type="submit" size="sm" disabled={pending}>
+            <CardFooter className="justify-start border-t border-border/50">
+              <Button type="submit" size="sm" className="transition-[background-color,color,border-color]" disabled={pending}>
                 {pending ? t("common.saving") : t("account.change")}
               </Button>
             </CardFooter>

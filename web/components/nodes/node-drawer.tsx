@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { CircleAlertIcon } from "lucide-react"
 import { toast } from "@/lib/toast"
 
 import { JoinCommand } from "@/components/nodes/join-command"
@@ -10,6 +11,7 @@ import { mapPoints } from "@/components/nodes/nodes-map-card"
 import { NodeStatus } from "@/components/nodes/node-status"
 import { FormField, SwitchField, FormError } from "@/components/form-field"
 import { NumberInput } from "@/components/number-input"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
@@ -31,7 +33,7 @@ function Value({ label, children }: { label: string; children: React.ReactNode }
   return (
     <div className="flex items-start justify-between gap-4">
       <span className="shrink-0 text-muted-foreground">{label}</span>
-      <span className="min-w-0 text-right break-words">{children}</span>
+      <span className="min-w-0 text-right break-words tabular-nums">{children}</span>
     </div>
   )
 }
@@ -129,35 +131,41 @@ export function NodeDrawer({
         </DrawerHeader>
 
         <ScrollArea className={drawerScroll}>
-          <div className="flex flex-col gap-4 px-4 text-sm">
-            <div className="grid gap-2">
+          <div className="flex flex-col gap-5 px-4 pt-1 pb-6 text-sm">
+            <div className="grid gap-2 rounded-lg bg-muted/40 p-3.5">
               {node.status.latencyMs !== undefined && (
                 <Value label={t("nodes.col.latency")}>{t("nodes.latency", { ms: node.status.latencyMs })}</Value>
               )}
-              {agent && node.isExit && (
+              {agent && node.isExit && !isAdmin && (
                 <Value label={t("nodes.drawer.hopProtocol")}>
                   {t(node.hopProtocol === "hysteria2" ? "nodes.form.hopProtocol.hysteria2" : "nodes.form.hopProtocol.vless")}
-                  {node.hopPort ? ` · ${node.hopPort}/${node.hopProtocol === "hysteria2" ? "UDP" : "TCP"}` : ""}
+                  {node.hopPort ? `, ${node.hopPort}/${node.hopProtocol === "hysteria2" ? "UDP" : "TCP"}` : ""}
                 </Value>
               )}
               {node.status.version && <Value label={t("nodes.drawer.version")}>{node.status.version}</Value>}
               {node.status.checkedAt && (
                 <Value label={t("nodes.drawer.checked")}>{formatDateTime(node.status.checkedAt, locale)}</Value>
               )}
-              {node.enabled && node.status.error && (
-                <Value label={t("nodes.drawer.error")}>
-                  <span className="text-destructive">{node.status.error}</span>
-                </Value>
-              )}
               {node.status.updating && <Value label={t("nodes.drawer.update")}>{t("nodes.drawer.updating")}</Value>}
-              {node.status.updateError && (
-                <Value label={t("nodes.drawer.update")}>
-                  <span className="text-destructive">{node.status.updateError}</span>
-                </Value>
-              )}
               {node.status.rejoin && <p className="text-muted-foreground">{t("nodes.drawer.rejoin")}</p>}
               {agent && node.status.state === "online" && !node.status.updater && !node.status.rejoin && (
                 <p className="text-muted-foreground">{t("nodes.drawer.noUpdater")}</p>
+              )}
+              {node.enabled && node.status.error && (
+                <Alert variant="destructive" className="mt-1">
+                  <CircleAlertIcon />
+                  <AlertDescription className="font-mono text-xs leading-relaxed break-words">
+                    {node.status.error}
+                  </AlertDescription>
+                </Alert>
+              )}
+              {node.status.updateError && (
+                <Alert variant="destructive" className="mt-1">
+                  <CircleAlertIcon />
+                  <AlertDescription className="font-mono text-xs leading-relaxed break-words">
+                    {node.status.updateError}
+                  </AlertDescription>
+                </Alert>
               )}
             </div>
             <Separator />
@@ -181,26 +189,26 @@ export function NodeDrawer({
                         required
                       />
                     </FormField>
-                    <FieldGroup className="gap-3">
+                    <FieldGroup className="gap-3.5 rounded-lg bg-muted/30 p-3.5">
                       <Field orientation="horizontal">
                         <Checkbox id="isExit" checked={isExit} onCheckedChange={(v) => setIsExit(!!v)} />
                         <FieldContent>
                           <FieldLabel htmlFor="isExit">{t("nodes.form.exit")}</FieldLabel>
-                          <FieldDescription>{t("nodes.form.exitHint")}</FieldDescription>
+                          <FieldDescription className="text-xs leading-relaxed">{t("nodes.form.exitHint")}</FieldDescription>
                         </FieldContent>
                       </Field>
                       <Field orientation="horizontal">
                         <Checkbox id="isEntry" checked={isEntry} onCheckedChange={(v) => setIsEntry(!!v)} />
                         <FieldContent>
                           <FieldLabel htmlFor="isEntry">{t("nodes.form.entry")}</FieldLabel>
-                          <FieldDescription>{t("nodes.form.entryHint")}</FieldDescription>
+                          <FieldDescription className="text-xs leading-relaxed">{t("nodes.form.entryHint")}</FieldDescription>
                         </FieldContent>
                       </Field>
                       <Field orientation="horizontal">
                         <Checkbox id="standby" checked={standby} onCheckedChange={(v) => setStandby(!!v)} />
                         <FieldContent>
                           <FieldLabel htmlFor="standby">{t("nodes.form.standby")}</FieldLabel>
-                          <FieldDescription>{t("nodes.form.standbyHint")}</FieldDescription>
+                          <FieldDescription className="text-xs leading-relaxed">{t("nodes.form.standbyHint")}</FieldDescription>
                         </FieldContent>
                       </Field>
                     </FieldGroup>
@@ -308,17 +316,17 @@ export function NodeDrawer({
           </div>
         </ScrollArea>
 
-        <DrawerFooter>
-          <div className="flex items-center justify-end gap-2">
-            <DrawerClose asChild>
-              <Button variant="outline">{t(isAdmin ? "common.cancel" : "common.close")}</Button>
-            </DrawerClose>
-            {isAdmin && (
-              <Button type="submit" form="node-form" disabled={pending}>
-                {pending ? t("common.saving") : t("common.save")}
-              </Button>
-            )}
-          </div>
+        <DrawerFooter className="flex flex-row items-center justify-end gap-2 border-t border-border/60 pt-4">
+          <DrawerClose asChild>
+            <Button variant="outline" className="min-w-0 flex-1 sm:flex-none">
+              {t(isAdmin ? "common.cancel" : "common.close")}
+            </Button>
+          </DrawerClose>
+          {isAdmin && (
+            <Button type="submit" form="node-form" disabled={pending} className="min-w-0 flex-1 sm:flex-none">
+              {pending ? t("common.saving") : t("common.save")}
+            </Button>
+          )}
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

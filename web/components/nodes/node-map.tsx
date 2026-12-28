@@ -834,6 +834,7 @@ export function NodeMap({
         for (const line of [t(`nodes.map.state.${p.state}` as MessageKey), p.detail]) {
           if (!line) continue
           const row = document.createElement("span")
+          row.className = "tabular-nums"
           row.textContent = line
           box.append(row)
         }
@@ -868,7 +869,7 @@ export function NodeMap({
           isCursor ? '<span class="absolute -inset-1.5 rounded-full border-2 border-dashed border-foreground"></span>' : ""
         }<span class="block rounded-full ring-2 ring-background shadow-sm ${dot[p.state]}"></span>${
           step
-            ? `<span class="absolute inset-0 grid place-items-center rounded-full bg-foreground text-[10px] font-semibold leading-none text-background ring-2 ring-background">${step}</span>`
+            ? `<span class="absolute inset-0 grid place-items-center rounded-full bg-foreground text-xs font-semibold leading-none text-background ring-2 ring-background">${step}</span>`
             : ""
         }</span>`,
         iconSize: [size, size],
@@ -903,10 +904,10 @@ export function NodeMap({
     // name; servers in neighbouring cities would otherwise hide each other.
     const sides = ["top", "right", "bottom", "left"] as const
     const offsets = {
-      top: [0, -8],
-      right: [8, 0],
-      bottom: [0, 8],
-      left: [-8, 0],
+      top: [0, -14],
+      right: [14, 0],
+      bottom: [0, 14],
+      left: [-14, 0],
     } as const
     const place = () => {
       const taken: { x1: number; y1: number; x2: number; y2: number }[] = []
@@ -917,26 +918,26 @@ export function NodeMap({
         const boxes = {
           top: {
             x1: at.x - w / 2,
-            y1: at.y - 12 - h,
+            y1: at.y - 14 - h,
             x2: at.x + w / 2,
-            y2: at.y - 12,
+            y2: at.y - 14,
           },
           right: {
-            x1: at.x + 12,
+            x1: at.x + 14,
             y1: at.y - h / 2,
-            x2: at.x + 12 + w,
+            x2: at.x + 14 + w,
             y2: at.y + h / 2,
           },
           bottom: {
             x1: at.x - w / 2,
-            y1: at.y + 12,
+            y1: at.y + 14,
             x2: at.x + w / 2,
-            y2: at.y + 12 + h,
+            y2: at.y + 14 + h,
           },
           left: {
-            x1: at.x - 12 - w,
+            x1: at.x - 14 - w,
             y1: at.y - h / 2,
-            x2: at.x - 12,
+            x2: at.x - 14,
             y2: at.y + h / 2,
           },
         }
@@ -1095,7 +1096,7 @@ export function NodeMap({
         </Button>
       </ButtonGroup>
       {tiles && (
-        <span className="absolute right-1 bottom-1 z-[500] rounded bg-background/80 px-1.5 py-0.5 text-[10px] text-muted-foreground">
+        <span className="absolute right-1 bottom-1 z-[500] rounded bg-background/80 px-1.5 py-0.5 text-[11px] text-muted-foreground">
           {mapStyle?.credit || "© OpenStreetMap"}
         </span>
       )}

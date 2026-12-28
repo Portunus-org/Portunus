@@ -88,7 +88,7 @@ export function DefaultRouteDrawer({
         </DrawerHeader>
 
         <ScrollArea className={drawerScroll}>
-          <div className="flex flex-col gap-4 px-4 text-sm" onInput={clear}>
+          <div className="flex flex-col gap-4 px-4 pt-1 pb-6 text-sm" onInput={clear}>
             <FormErrorsContext.Provider value={errors}>
               {chains.length > 0 && (
                 <>
@@ -143,13 +143,15 @@ export function DefaultRouteDrawer({
           </div>
         </ScrollArea>
 
-        <DrawerFooter>
-          <Button onClick={save} disabled={pending}>
+        <DrawerFooter className="flex flex-row items-center justify-end gap-2 border-t border-border/60 pt-4">
+          <DrawerClose asChild>
+            <Button variant="outline" className="min-w-0 flex-1 sm:flex-none">
+              {t("common.cancel")}
+            </Button>
+          </DrawerClose>
+          <Button onClick={save} disabled={pending} className="min-w-0 flex-1 sm:flex-none">
             {pending ? t("common.saving") : t("common.save")}
           </Button>
-          <DrawerClose asChild>
-            <Button variant="outline">{t("common.cancel")}</Button>
-          </DrawerClose>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

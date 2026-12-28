@@ -46,6 +46,9 @@ const protocolTags: Record<Protocol, MessageKey[]> = {
   shadowsocks: [],
 }
 
+const recommendedBadgeClass =
+  "border-emerald-500/35 bg-emerald-500/10 px-1.5 text-xs text-emerald-700 dark:text-emerald-300"
+
 // The step each field of the wizard is asked on, by its id.
 const stepOfField: Record<string, Step> = {
   realityCustom: "camouflage",
@@ -134,7 +137,7 @@ function applySuggestion(d: Draft, s: InboundSuggestion): Draft {
 function ProtocolStep({ value, onChange }: { value: Protocol; onChange: (p: Protocol) => void }) {
   const { t } = useI18n()
   return (
-    <RadioGroup value={value} onValueChange={(v) => onChange(v as Protocol)} className="gap-3">
+    <RadioGroup value={value} onValueChange={(v) => onChange(v as Protocol)} className="gap-2.5 sm:gap-3">
       {protocolOrder.map((p) => (
         <ChoiceCard
           key={p}
@@ -144,11 +147,15 @@ function ProtocolStep({ value, onChange }: { value: Protocol; onChange: (p: Prot
           description={t(`wizard.protocol.${p}` as MessageKey)}
           badges={
             <>
-              <Badge variant="outline" className="px-1.5 text-muted-foreground">
+              <Badge variant="outline" className="px-1.5 text-xs text-muted-foreground">
                 {protocols[p].transport}
               </Badge>
               {protocolTags[p].map((tag) => (
-                <Badge key={tag} variant="outline" className="px-1.5 text-muted-foreground">
+                <Badge
+                  key={tag}
+                  variant="outline"
+                  className={tag === "wizard.tag.recommended" ? recommendedBadgeClass : "px-1.5 text-xs text-muted-foreground"}
+                >
                   {t(tag)}
                 </Badge>
               ))}
@@ -176,13 +183,13 @@ function CamouflageStep({ draft, set, sug }: { draft: Draft; set: (p: Partial<Dr
     set({ reality: v, port })
   }
   return (
-    <RadioGroup value={draft.reality} onValueChange={choose} className="gap-3">
+    <RadioGroup value={draft.reality} onValueChange={choose} className="gap-2.5 sm:gap-3">
       {(sug.reality ?? []).slice(0, own ? 6 : 5).map((r) => (
         <ChoiceCard
           key={r.host}
           value={r.host}
           id={`r-${r.host}`}
-          title={<span className="font-mono">{r.host}</span>}
+          title={<span className="font-mono break-all">{r.host}</span>}
           badges={
             <Badge variant="outline" className="px-1.5 text-muted-foreground">
               {r.host === own
@@ -245,7 +252,7 @@ function ChallengeForm({
   }
 
   return (
-    <div className="grid gap-3 rounded-lg border p-4 text-sm">
+    <div className="grid min-w-0 gap-3 rounded-lg border p-3 text-sm sm:p-4">
       <span className="font-medium">{t("wizard.cert.via")}</span>
       {draft.challenge === "http" && <p className="text-muted-foreground">{t("wizard.cert.via.http")}</p>}
       {draft.challenge === "proxy" && (
@@ -256,8 +263,8 @@ function ChallengeForm({
               domain,
             })}
           </p>
-          <div className="relative">
-            <pre className="overflow-x-auto rounded-lg bg-muted p-4 pr-12 font-mono text-xs leading-relaxed">{nginxSnippet(port)}</pre>
+          <div className="relative min-w-0">
+            <pre className="rounded-lg border bg-muted/35 p-3.5 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{nginxSnippet(port)}</pre>
             <CopyButton value={nginxSnippet(port)} className="absolute top-2 right-2 text-muted-foreground" />
           </div>
           <p className="text-muted-foreground">{t("wizard.cert.via.npm", { domain })}</p>
@@ -332,14 +339,14 @@ function CertificateStep({
       </div>
     )
   const recommended = (
-    <Badge variant="secondary" className="px-1.5">
+    <Badge variant="outline" className={recommendedBadgeClass}>
       {t("wizard.cert.recommended")}
     </Badge>
   )
   const rec = sug.certificate?.recommended
 
   return (
-    <RadioGroup value={draft.tlsMode} onValueChange={(v) => set({ tlsMode: v as TLSMode })} className="gap-3">
+    <RadioGroup value={draft.tlsMode} onValueChange={(v) => set({ tlsMode: v as TLSMode })} className="gap-2.5 sm:gap-3">
       <ChoiceCard
         value="acme"
         id="c-acme"
@@ -348,7 +355,7 @@ function CertificateStep({
         badges={rec === "acme" && recommended}
       />
       {draft.tlsMode === "acme" && (
-        <div className="grid gap-4 duration-300 animate-in fade-in">
+        <div className="grid grid-cols-1 gap-3 duration-300 animate-in fade-in sm:gap-4">
           <FormField id="domain" label={t("wizard.cert.domain")}>
             <Input
               id="domain"
@@ -372,7 +379,7 @@ function CertificateStep({
         badges={rec !== "acme" && recommended}
       />
       {draft.tlsMode === "self-signed" && (
-        <div className="grid gap-4 duration-300 animate-in fade-in">
+        <div className="grid grid-cols-1 gap-3 duration-300 animate-in fade-in sm:gap-4">
           <FormField id="serverName" label={t("wizard.cert.serverName")} hint={t("wizard.cert.serverNameHint")}>
             <Input
               id="serverName"
@@ -394,7 +401,7 @@ function CertificateStep({
 
       <ChoiceCard value="file" id="c-file" title={t("wizard.cert.file")} description={t("wizard.cert.fileDesc")} />
       {draft.tlsMode === "file" && (
-        <div className="grid gap-4 duration-300 animate-in fade-in">
+        <div className="grid grid-cols-1 gap-3 duration-300 animate-in fade-in sm:gap-4">
           <FormField id="fileDomain" label={t("wizard.cert.domain")}>
             <Input
               id="fileDomain"
@@ -432,7 +439,7 @@ function CertificateStep({
 function ProtectStep({ draft, set }: { draft: Draft; set: (p: Partial<Draft>) => void }) {
   const { t } = useI18n()
   return (
-    <>
+    <div className="grid grid-cols-1 gap-4 sm:gap-6">
       <FormField id="masquerade" label={t("wizard.masquerade")} hint={t("wizard.masqueradeHint")}>
         <Input
           id="masquerade"
@@ -450,15 +457,15 @@ function ProtectStep({ draft, set }: { draft: Draft; set: (p: Partial<Draft>) =>
         checked={draft.obfs}
         onCheckedChange={(v) => set({ obfs: v })}
       />
-    </>
+    </div>
   )
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2.5">
+    <div className="flex flex-col items-start gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <span className="text-muted-foreground">{label}</span>
-      <span className="min-w-0 truncate text-right">{children}</span>
+      <span className="min-w-0 break-words text-left sm:text-right">{children}</span>
     </div>
   )
 }
@@ -467,9 +474,9 @@ function certLabel(d: Draft, t: ReturnType<typeof useI18n>["t"]) {
   const name = d.tlsMode === "self-signed" ? d.serverName.trim() : d.domain.trim()
   const source = t(d.tlsMode === "acme" ? "wizard.cert.acme" : d.tlsMode === "file" ? "wizard.cert.file" : "wizard.cert.private")
   return (
-    <span className="grid">
+    <span className="grid min-w-0">
       <span>{source}</span>
-      <span className="text-muted-foreground">{name}</span>
+      <span className="break-words text-muted-foreground">{name}</span>
     </span>
   )
 }
@@ -479,8 +486,8 @@ function ReviewStep({ draft, set, sug }: { draft: Draft; set: (p: Partial<Draft>
   const p = draft.protocol
   return (
     <>
-      <div className="grid grid-cols-[1fr_7rem] gap-4">
-        <FormField id="name" label={t("wizard.review.name")}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_7rem] sm:gap-4">
+        <FormField id="name" label={t("wizard.review.name")} className="min-w-0">
           <Input
             id="name"
             value={draft.name}
@@ -489,7 +496,7 @@ function ReviewStep({ draft, set, sug }: { draft: Draft; set: (p: Partial<Draft>
             maxLength={64}
           />
         </FormField>
-        <FormField id="port" label={t("wizard.review.port")}>
+        <FormField id="port" label={t("wizard.review.port")} className="min-w-0">
           <NumberInput
             id="port"
             min={1}
@@ -503,7 +510,7 @@ function ReviewStep({ draft, set, sug }: { draft: Draft; set: (p: Partial<Draft>
       {sug?.preferredPortBusy && draft.port === sug.port && (
         <p className="-mt-3 text-sm text-muted-foreground">{t("wizard.portBusy", { port: sug.port })}</p>
       )}
-      <div className="divide-y rounded-lg border px-4 text-sm">
+      <div className="divide-y rounded-lg border px-3 text-sm sm:px-4">
         <Row label={t("wizard.review.protocol")}>{protocols[p].label}</Row>
         <Row label={t("wizard.review.transport")}>{protocols[p].transport}</Row>
         {p === "vless" && (

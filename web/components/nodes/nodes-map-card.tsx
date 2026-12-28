@@ -641,7 +641,7 @@ export function NodesMapCard({
       </CardHeader>
       <CardContent className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
         {movingMain && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3.5 py-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted/45 px-3.5 py-2 text-xs">
             <div className="flex items-center gap-2 text-muted-foreground">
               <MapPinIcon className="size-4 shrink-0 text-foreground" />
               <span>
@@ -857,7 +857,7 @@ export function NodesMapCard({
                       <span className="text-xs text-muted-foreground">{t("chains.stage.emptyEntry")}</span>
                     )}
                   </div>
-                  <span className="text-[11px] text-muted-foreground">{t("chains.stage.entryHint")}</span>
+                  <span className="text-xs text-muted-foreground">{t("chains.stage.entryHint")}</span>
                 </div>
 
                 <div className="hidden items-center justify-center lg:flex">
@@ -943,7 +943,7 @@ export function NodesMapCard({
                       <span className="text-xs text-muted-foreground">{t("chains.stage.noFilters")}</span>
                     )}
                   </div>
-                  <span className="text-[11px] text-muted-foreground">{t("chains.stage.filterHint")}</span>
+                  <span className="text-xs text-muted-foreground">{t("chains.stage.filterHint")}</span>
                 </div>
 
                 {relayIds.length > 0 && (
@@ -991,7 +991,7 @@ export function NodesMapCard({
                     )}
                   </div>
                   <div className="grid gap-1 pt-0.5" onClick={(e) => e.stopPropagation()}>
-                    <span className="text-[11px] font-medium text-muted-foreground">{t("routing.default.title")}</span>
+                    <span className="text-xs font-medium text-muted-foreground">{t("routing.default.title")}</span>
                     <ChainDefaultSelect
                       value={draft.default}
                       globalTarget={defaultTarget}
@@ -1000,7 +1000,7 @@ export function NodesMapCard({
                       className="h-7 w-full text-xs"
                     />
                   </div>
-                  <span className="text-[11px] text-muted-foreground">{t("chains.stage.exitHint")}</span>
+                  <span className="text-xs text-muted-foreground">{t("chains.stage.exitHint")}</span>
                 </div>
               </div>
             </div>
@@ -1032,7 +1032,7 @@ export function NodesMapCard({
               <span className="text-xs text-muted-foreground">{t("nodes.map.autoHint")}</span>
             </div>
             {unplaced.length > 0 && (
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-1 border-t pt-3 text-xs text-muted-foreground">
                 {t("nodes.map.unplaced", { names: unplaced.map((n) => n.name).join(", ") })}
               </p>
             )}

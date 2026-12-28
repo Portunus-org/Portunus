@@ -32,7 +32,7 @@ const hourLabels = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2,
 function Command({ value }: { value: string }) {
   return (
     <div className="relative">
-      <pre className="rounded-lg bg-muted p-4 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{value}</pre>
+      <pre className="rounded-lg bg-muted/45 p-3.5 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{value}</pre>
       <CopyButton value={value} className="absolute top-2 right-2 text-muted-foreground" />
     </div>
   )
@@ -204,7 +204,7 @@ export function UpdateCard({ update, reload, canEdit }: { update: UpdateInfo; re
       {confirmDialog}
       <PaneHeader>
         <PaneTitle>{t(update.available ? "update.titleAvailable" : "update.title")}</PaneTitle>
-        <PaneDescription>{description}</PaneDescription>
+        <PaneDescription className="leading-relaxed">{description}</PaneDescription>
         {!update.off && canEdit && !installing && (
           <PaneAction>
             <Button variant="outline" size="sm" onClick={check} disabled={checking}>
@@ -214,7 +214,7 @@ export function UpdateCard({ update, reload, canEdit }: { update: UpdateInfo; re
           </PaneAction>
         )}
       </PaneHeader>
-      <PaneContent className="grid gap-7 text-sm">
+      <PaneContent surface="card" className="text-sm">
         {installing && (
           <p className="flex items-center gap-2">
             <LoaderCircleIcon className="size-4 shrink-0 animate-spin text-muted-foreground" />
@@ -255,7 +255,7 @@ export function UpdateCard({ update, reload, canEdit }: { update: UpdateInfo; re
         )}
 
         {update.updater ? (
-          <fieldset disabled={!canEdit || !!installing} className="grid gap-3">
+          <fieldset disabled={!canEdit || !!installing} className="grid gap-4">
             <SwitchField id="updateAuto" label={t("update.auto")} hint={t("update.autoHint")} checked={auto} onCheckedChange={setAuto} />
             {auto && (
               <div className="flex flex-wrap items-center gap-2">
@@ -286,26 +286,26 @@ export function UpdateCard({ update, reload, canEdit }: { update: UpdateInfo; re
         )}
 
         {update.checkedAt && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground tabular-nums">
             {t(update.error && update.latest ? "update.checkedFailed" : "update.checked", { at: formatDateTime(update.checkedAt, locale) })}
           </p>
         )}
+        {canEdit && update.updater && (
+          <PaneFooter className="border-t border-border/50 pt-4">
+            <Button
+              size="sm"
+              disabled={!changed || saving || !!installing}
+              onClick={async () => {
+                setSaving(true)
+                await act(() => api.saveUpdateSchedule({ auto, ...toUTC(day, hour) }), t("settings.saved"))
+                setSaving(false)
+              }}
+            >
+              {t("common.save")}
+            </Button>
+          </PaneFooter>
+        )}
       </PaneContent>
-      {canEdit && update.updater && (
-        <PaneFooter className="border-t">
-          <Button
-            size="sm"
-            disabled={!changed || saving || !!installing}
-            onClick={async () => {
-              setSaving(true)
-              await act(() => api.saveUpdateSchedule({ auto, ...toUTC(day, hour) }), t("settings.saved"))
-              setSaving(false)
-            }}
-          >
-            {t("common.save")}
-          </Button>
-        </PaneFooter>
-      )}
     </Pane>
   )
 }

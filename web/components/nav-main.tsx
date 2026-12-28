@@ -35,7 +35,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
               <SidebarMenuButton
                 asChild
                 tooltip={t("nav.newClient")}
-                className="min-w-8 bg-primary text-primary-foreground duration-200 ease-linear hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground"
+                className="min-w-8 bg-primary text-primary-foreground font-medium transition-[background-color,color,opacity] duration-150 ease-[var(--ease-out-ui)] hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground"
               >
                 <Link
                   href="/clients/#new"
@@ -57,7 +57,12 @@ export function NavMain({ items }: { items: NavItem[] }) {
         <SidebarMenu>
           {items.map((item) => (
             <SidebarMenuItem key={item.url}>
-              <SidebarMenuButton asChild tooltip={item.title} isActive={isActivePath(pathname, item.url)}>
+              <SidebarMenuButton
+                asChild
+                tooltip={item.title}
+                isActive={isActivePath(pathname, item.url)}
+                className="data-[active=true]:bg-sidebar-accent data-[active=true]:text-sidebar-accent-foreground data-[active=true]:font-medium transition-[background-color,color] duration-150 ease-[var(--ease-out-ui)]"
+              >
                 <Link href={item.url}>
                   {item.icon}
                   <span>{item.title}</span>

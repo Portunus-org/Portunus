@@ -5,7 +5,7 @@ import { CheckIcon, DownloadIcon, FileArchiveIcon, UploadIcon, XIcon } from "luc
 
 import { useConfirm } from "@/components/confirm"
 import { FormField } from "@/components/form-field"
-import { Pane, PaneContent, PaneDescription, PaneFooter, PaneHeader, PaneTitle } from "@/components/settings-pane"
+import { Pane, PaneContent, PaneDescription, PaneHeader, PaneTitle } from "@/components/settings-pane"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { api, ApiError, errorText } from "@/lib/api"
@@ -121,141 +121,142 @@ export function BackupCard({ onRestored }: { onRestored?: () => void }) {
   }
 
   return (
-    <div className="grid gap-16">
+    <Pane>
       {confirmDialog}
-
-      <Pane>
-        <PaneHeader>
-          <PaneTitle>{t("backup.title")}</PaneTitle>
-          <PaneDescription>{t("backup.description")}</PaneDescription>
-        </PaneHeader>
-        <PaneContent>
-          <FormField id="backup-download" label={t("backup.download.title")} hint={t("backup.download.hint")}>
+      <PaneHeader>
+        <PaneTitle>{t("backup.section")}</PaneTitle>
+        <PaneDescription>{t("backup.description")}</PaneDescription>
+      </PaneHeader>
+      <PaneContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <section className="flex min-w-0 flex-col justify-between gap-5 rounded-xl border border-border/70 bg-card p-5">
+          <div className="grid min-w-0 gap-3">
+            <div className="grid min-w-0 gap-1.5">
+              <h3 className="text-sm font-medium">{t("backup.title")}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{t("backup.download.hint")}</p>
+            </div>
             <ul
               id="backup-download"
               data-setting="backup-download"
-              className="grid gap-2 rounded-lg border bg-muted/20 px-3.5 py-3 text-xs text-muted-foreground"
+              aria-label={t("backup.download.title")}
+              className="grid gap-2 text-xs text-muted-foreground"
             >
               {ARCHIVE_ITEMS.map((item) => (
-                <li key={item} className="flex items-start gap-2">
+                <li key={item} className="flex min-w-0 items-start gap-2">
                   <CheckIcon className="mt-0.5 size-3.5 shrink-0 text-foreground/70" />
-                  <span>{t(item)}</span>
+                  <span className="min-w-0 break-words">{t(item)}</span>
                 </li>
               ))}
             </ul>
-          </FormField>
-        </PaneContent>
-        <PaneFooter className="border-t">
-          <Button size="sm" onClick={handleDownload} disabled={downloading || restoring}>
+          </div>
+          <Button size="sm" className="w-full sm:w-fit mt-auto" onClick={handleDownload} disabled={downloading || restoring}>
             <DownloadIcon data-icon="inline-start" />
             {downloading ? t("backup.downloading") : t("backup.download.button")}
           </Button>
-        </PaneFooter>
-      </Pane>
+        </section>
 
-      <Pane>
-        <PaneHeader>
-          <PaneTitle>{t("backup.restore.title")}</PaneTitle>
-          <PaneDescription>{t("backup.restore.description")}</PaneDescription>
-        </PaneHeader>
-        <PaneContent>
-          <FormField id="backup-file" label={t("backup.restore.file")} hint={t("backup.restore.hint")} error={errors.file}>
-            <div className="grid min-w-0 gap-2">
-              <input
-                ref={fileInputRef}
-                id="backup-file"
-                data-setting="backup-file"
-                type="file"
-                accept=".tgz,.tar.gz,.gz,.enc,application/gzip,application/x-gzip,application/octet-stream"
-                className="sr-only"
-                onChange={handleFileChange}
-              />
-              {file ? (
-                <div className="grid min-w-0 gap-2 rounded-lg border bg-muted/20 p-3">
-                  <div className="flex min-w-0 items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <FileArchiveIcon className="size-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate font-mono text-xs">{file.name}</span>
-                    </div>
-                    <Button
-                      type="button"
-                      size="icon-xs"
-                      variant="ghost"
-                      className="shrink-0"
-                      aria-label={t("common.close")}
-                      onClick={clearFile}
-                      disabled={restoring}
-                    >
-                      <XIcon className="size-3.5" />
-                    </Button>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground tabular-nums">{formatBytes(file.size, locale)}</span>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="outline"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={restoring}
-                    >
-                      {t("backup.restore.change")}
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  data-setting="backup-choose"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={restoring || downloading}
-                  aria-invalid={!!errors.file || undefined}
-                  className="flex min-h-9 w-full items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-accent/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive"
-                >
-                  <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                    <FileArchiveIcon className="size-4 shrink-0" />
-                    <span className="truncate">{t("backup.restore.empty")}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-medium text-foreground">{t("backup.restore.choose")}</span>
-                </button>
-              )}
+        <section className="flex min-w-0 flex-col justify-between gap-5 rounded-xl border border-border/70 bg-card p-5">
+          <div className="grid min-w-0 gap-3">
+            <div className="grid min-w-0 gap-1.5">
+              <h3 className="text-sm font-medium">{t("backup.restore.title")}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{t("backup.restore.description")}</p>
             </div>
-          </FormField>
-
-          {needsKey && (
-            <FormField
-              id="backup-key"
-              label={t("backup.restore.key")}
-              hint={t("backup.restore.keyHint")}
-              error={errors.key}
-            >
-              <Input
-                id="backup-key"
-                data-setting="backup-key"
-                value={recoveryKey}
-                onChange={(e) => (setRecoveryKey(e.target.value), clear())}
-                placeholder={t("backup.restore.keyPlaceholder")}
-                className="font-mono"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                aria-invalid={!!errors.key}
-              />
+            <FormField id="backup-file" label={t("backup.restore.file")} hint={t("backup.restore.hint")} error={errors.file}>
+              <div className="grid min-w-0 gap-2">
+                <input
+                  ref={fileInputRef}
+                  id="backup-file"
+                  data-setting="backup-file"
+                  type="file"
+                  accept=".tgz,.tar.gz,.gz,.enc,application/gzip,application/x-gzip,application/octet-stream"
+                  className="sr-only"
+                  onChange={handleFileChange}
+                />
+                {file ? (
+                  <div className="grid min-w-0 gap-2 rounded-lg bg-muted/45 p-3.5 transition-colors hover:bg-muted/60">
+                    <div className="flex min-w-0 items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <FileArchiveIcon className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 truncate font-mono text-xs">{file.name}</span>
+                      </div>
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="ghost"
+                        className="shrink-0"
+                        aria-label={t("common.close")}
+                        onClick={clearFile}
+                        disabled={restoring}
+                      >
+                        <XIcon className="size-3.5" />
+                      </Button>
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-muted-foreground tabular-nums">{formatBytes(file.size, locale)}</span>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={restoring}
+                      >
+                        {t("backup.restore.change")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    data-setting="backup-choose"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={restoring || downloading}
+                    aria-invalid={!!errors.file || undefined}
+                    className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg border border-dashed bg-muted/20 px-4 py-3.5 text-left text-sm transition-[border-color,background-color] hover:border-foreground/30 hover:bg-muted/40 focus-visible:outline-none focus-visible:border-ring focus-visible:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
+                      <FileArchiveIcon className="size-4 shrink-0" />
+                      <span className="min-w-0 truncate">{t("backup.restore.empty")}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-medium text-foreground">{t("backup.restore.choose")}</span>
+                  </button>
+                )}
+              </div>
             </FormField>
-          )}
-        </PaneContent>
-        <PaneFooter className="border-t">
+
+            {needsKey && (
+              <FormField
+                id="backup-key"
+                label={t("backup.restore.key")}
+                hint={t("backup.restore.keyHint")}
+                error={errors.key}
+              >
+                <Input
+                  id="backup-key"
+                  data-setting="backup-key"
+                  value={recoveryKey}
+                  onChange={(e) => (setRecoveryKey(e.target.value), clear())}
+                  placeholder={t("backup.restore.keyPlaceholder")}
+                  className="font-mono"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  aria-invalid={!!errors.key}
+                />
+              </FormField>
+            )}
+          </div>
           <Button
             type="button"
             size="sm"
             data-setting="backup-restore"
+            className="w-full sm:w-fit mt-auto"
             onClick={promptRestore}
             disabled={!file || restoring || downloading}
           >
             <UploadIcon data-icon="inline-start" />
             {restoring ? t("backup.restoring") : t("backup.restore.button")}
           </Button>
-        </PaneFooter>
-      </Pane>
-    </div>
+        </section>
+      </PaneContent>
+    </Pane>
   )
 }

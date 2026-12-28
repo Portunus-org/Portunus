@@ -192,9 +192,9 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
       : shown.map(({ line, count }) => `${line.time} ${line.level.toUpperCase()} ${line.text}${count > 1 ? ` (×${count})` : ""}`).join("\n")
 
   return (
-    <div className="grid gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={(v) => v && setView(v as typeof view)}>
+    <div className="grid gap-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+        <ToggleGroup type="single" variant="outline" size="default" spacing={0} className="h-8" value={view} onValueChange={(v) => v && setView(v as typeof view)}>
           <ToggleGroupItem value="all">{t("logs.all")}</ToggleGroupItem>
           <ToggleGroupItem value="problems">
             {t("logs.problems")}
@@ -205,7 +205,7 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
           {view === "problems" && open.length > 1 && !showHidden && (
             <Button
               variant="ghost"
-              size="sm"
+              size="default"
               className="text-muted-foreground"
               onClick={() => setHidden([...hidden, ...open.map((g) => g.key)])}
             >
@@ -213,19 +213,19 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
             </Button>
           )}
           {view === "problems" && closed > 0 && (
-            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setShowHidden(!showHidden)}>
+            <Button variant="ghost" size="default" className="text-muted-foreground" onClick={() => setShowHidden(!showHidden)}>
               {showHidden ? t("logs.hidePutAway") : t("logs.showPutAway", { n: closed })}
             </Button>
           )}
-          <CopyButton value={text} label={t("logs.copy")} />
+          <CopyButton value={text} label={t("logs.copy")} className="size-8 text-muted-foreground" />
         </div>
       </div>
-      <ScrollArea ref={box} className="h-72 rounded-lg bg-muted">
+      <ScrollArea ref={box} className="h-72 rounded-lg bg-muted/40">
         <div className="p-4 font-mono text-xs leading-relaxed">
           {view === "all"
             ? parsed.length
               ? parsed.map((l, i) => <Row key={i} line={l} time={parsed.some((x) => x.time)} mark={parsed.some(isProblem)} />)
-              : empty
+              : <span className="text-muted-foreground">{empty}</span>
             : shown.length
               ? shown.map(({ key, line, count }) => {
                   const hint = hintFor(line.text, t)
@@ -234,7 +234,7 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
                     <div
                       key={key}
                       data-away={isAway}
-                      className="grid gap-1.5 border-b py-3 first:pt-0 last:border-b-0 last:pb-0 data-[away=true]:opacity-60"
+                      className="grid gap-1.5 rounded-md border-b border-border/50 px-2 -mx-2 py-3 transition-colors hover:bg-muted/60 focus-within:bg-muted/60 first:pt-0 last:border-b-0 last:pb-0 data-[away=true]:opacity-60"
                     >
                       <Row line={line} time={timed} mark>
                         <span className="ml-auto flex shrink-0 items-start gap-1 font-sans">
@@ -271,7 +271,7 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
                     </div>
                   )
                 })
-              : t(closed > 0 ? "logs.allPutAway" : "logs.noProblems")}
+              : <p className="text-muted-foreground">{t(closed > 0 ? "logs.allPutAway" : "logs.noProblems")}</p>}
         </div>
       </ScrollArea>
     </div>

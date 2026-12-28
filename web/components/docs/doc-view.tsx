@@ -110,8 +110,8 @@ export function DocView({ slug }: { slug: string }) {
                 variant="ghost"
                 size="sm"
                 className={cn(
-                  "w-full justify-start font-normal text-muted-foreground",
-                  d.slug === topic.slug && "bg-muted font-medium text-foreground"
+                  "w-full justify-start font-normal text-muted-foreground transition-[background-color,color,border-color]",
+                  d.slug === topic.slug && "ring-1 ring-border/50 bg-muted font-medium text-foreground"
                 )}
               >
                 <Link href={`/docs/${d.slug}/`} aria-current={d.slug === topic.slug ? "page" : undefined}>
@@ -140,28 +140,38 @@ export function DocView({ slug }: { slug: string }) {
         </Select>
       </div>
 
-      <article className="grid max-w-2xl min-w-0 grid-cols-[minmax(0,1fr)] gap-4 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
-        <header className="grid gap-1">
+      <article className="mx-auto grid w-full max-w-2xl min-w-0 grid-cols-[minmax(0,1fr)] gap-4 text-base leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">
+        <header className="grid gap-2">
           {/* The page heading (h1) is in the site header. */}
-          <h2 className="font-heading text-3xl font-medium tracking-tight text-foreground">{topic.title[locale]}</h2>
+          <h2 className="font-heading text-3xl font-medium tracking-tight text-balance text-foreground">{topic.title[locale]}</h2>
           <p>{topic.summary[locale]}</p>
         </header>
         {topic.body[locale].map((block, i) => (
           <Block key={i} block={block} />
         ))}
-        <footer className="mt-6 grid grid-cols-2 gap-2 border-t pt-4">
+        <footer className="mt-6 grid gap-2 border-t pt-4 sm:grid-cols-2">
           {prev ? (
-            <Button asChild variant="outline" size="sm" className="h-auto min-h-8 justify-self-start py-1.5 text-left whitespace-normal">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-auto min-h-9 w-full justify-self-start gap-2 py-2 text-left leading-snug whitespace-normal transition-[background-color,color,border-color] sm:w-auto"
+            >
               <Link href={`/docs/${prev.slug}/`}>
                 <ArrowLeftIcon />
                 {prev.title[locale]}
               </Link>
             </Button>
           ) : (
-            <span />
+            <span className="hidden sm:block" />
           )}
           {next && (
-            <Button asChild variant="outline" size="sm" className="col-start-2 h-auto min-h-8 justify-self-end py-1.5 text-right whitespace-normal">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-auto min-h-9 w-full gap-2 py-2 text-right leading-snug whitespace-normal transition-[background-color,color,border-color] sm:col-start-2 sm:w-auto sm:justify-self-end"
+            >
               <Link href={`/docs/${next.slug}/`}>
                 {next.title[locale]}
                 <ArrowRightIcon />

@@ -7,6 +7,7 @@ import { useConfirm } from "@/components/confirm"
 import { CopyButton } from "@/components/copy-button"
 import { FormError, FormField } from "@/components/form-field"
 import { StatusBadge } from "@/components/status"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Pane, PaneAction, PaneContent, PaneDescription, PaneHeader, PaneTitle } from "@/components/settings-pane"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -162,13 +163,17 @@ export function AccountsCard() {
     }
   }
 
-  // The parts of an account, as a table row on a wide screen and as a card on a phone.
+  // The parts of an account, as a table row on a wide screen and as a list row on a phone.
   const accountParts = (a: Account) => ({
     name: (
-      <div className="grid">
-        <span className="font-medium">
+      <div className="grid min-w-0">
+        <span className="flex min-w-0 flex-wrap items-center gap-2 font-medium">
           {a.username}
-          {a.self && <span className="ml-2 font-normal text-muted-foreground">{t("users.you")}</span>}
+          {a.self && (
+            <Badge variant="secondary" className="text-xs font-normal">
+              {t("users.you")}
+            </Badge>
+          )}
         </span>
         {a.displayName && <span className="text-muted-foreground">{a.displayName}</span>}
       </div>
@@ -275,9 +280,9 @@ export function AccountsCard() {
           </Button>
         </PaneAction>
       </PaneHeader>
-      <PaneContent>
+      <PaneContent surface="card" className="gap-0 overflow-hidden p-0 sm:p-0">
         {isMobile ? (
-          <div className="grid gap-3" data-setting="accounts-table">
+          <div className="grid divide-y divide-border/60" data-setting="accounts-table">
             {(accounts ?? []).map((a: Account) => {
               const part = accountParts(a)
               return (
@@ -285,7 +290,7 @@ export function AccountsCard() {
                   key={a.id}
                   {...cardTap(a.self ? undefined : () => setMenuFor(a.id))}
                   className={cn(
-                    "grid gap-3 rounded-lg border p-4 text-sm",
+                    "grid min-w-0 gap-3 rounded-none border-0 bg-transparent px-4 py-3.5 text-sm",
                     !a.self && cardTap(() => {}).className,
                     a.disabled && "text-muted-foreground"
                   )}
@@ -294,40 +299,44 @@ export function AccountsCard() {
                     {part.name}
                     <div className="-mt-1 -mr-2 shrink-0">{part.actions}</div>
                   </div>
-                  <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+                  <dl className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
                     <dt className="text-muted-foreground">{t("users.col.signIn")}</dt>
-                    <dd className="text-right">{part.signIn}</dd>
+                    <dd className="min-w-0 break-words text-right">{part.signIn}</dd>
                     <dt className="text-muted-foreground">{t("users.col.role")}</dt>
                     <dd className="flex justify-end">{part.role}</dd>
                     <dt className="text-muted-foreground">{t("users.col.lastLogin")}</dt>
-                    <dd className="text-right tabular-nums">{part.lastLogin}</dd>
+                    <dd className="min-w-0 text-right tabular-nums">{part.lastLogin}</dd>
                   </dl>
                 </div>
               )
             })}
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border" data-setting="accounts-table">
-            <Table>
-              <TableHeader className="bg-muted">
-                <TableRow>
-                  <TableHead>{t("users.col.name")}</TableHead>
-                  <TableHead>{t("users.col.signIn")}</TableHead>
-                  <TableHead>{t("users.col.role")}</TableHead>
-                  <TableHead>{t("users.col.lastLogin")}</TableHead>
-                  <TableHead className="w-10" />
+          <div className="min-w-0" data-setting="accounts-table">
+            <Table className="[&_th]:text-xs [&_th]:font-medium [&_th]:text-muted-foreground">
+              <TableHeader className="bg-muted/35">
+                <TableRow className="border-border/60 hover:bg-transparent">
+                  <TableHead className="px-4 py-2.5">{t("users.col.name")}</TableHead>
+                  <TableHead className="px-4 py-2.5">{t("users.col.signIn")}</TableHead>
+                  <TableHead className="px-4 py-2.5">{t("users.col.role")}</TableHead>
+                  <TableHead className="px-4 py-2.5">{t("users.col.lastLogin")}</TableHead>
+                  <TableHead className="w-10 px-4 py-2.5 text-right" />
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {(accounts ?? []).map((a: Account) => {
                   const part = accountParts(a)
                   return (
-                    <TableRow key={a.id} data-disabled={a.disabled} className="data-[disabled=true]:text-muted-foreground">
-                      <TableCell>{part.name}</TableCell>
-                      <TableCell className="text-muted-foreground">{part.signIn}</TableCell>
-                      <TableCell>{part.role}</TableCell>
-                      <TableCell className="text-muted-foreground tabular-nums">{part.lastLogin}</TableCell>
-                      <TableCell>{part.actions}</TableCell>
+                    <TableRow
+                      key={a.id}
+                      data-disabled={a.disabled}
+                      className="border-border/60 data-[disabled=true]:text-muted-foreground last:border-b-0"
+                    >
+                      <TableCell className="px-4 py-2.5">{part.name}</TableCell>
+                      <TableCell className="px-4 py-2.5 text-muted-foreground">{part.signIn}</TableCell>
+                      <TableCell className="px-4 py-2.5">{part.role}</TableCell>
+                      <TableCell className="px-4 py-2.5 text-muted-foreground tabular-nums">{part.lastLogin}</TableCell>
+                      <TableCell className="w-10 px-4 py-2.5 text-right">{part.actions}</TableCell>
                     </TableRow>
                   )
                 })}

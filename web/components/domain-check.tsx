@@ -68,6 +68,14 @@ export function useDomainCheck(domain: string, initial?: DomainCheck): DomainSta
   return result.domain === d ? result.value : { state: "checking" }
 }
 
+function StatusNote({ tone, children }: { tone: "ok" | "warn" | "pending" | "error"; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 break-words tabular-nums [&_span]:min-w-0">
+      <Note tone={tone}>{children}</Note>
+    </div>
+  )
+}
+
 export function DomainStatus({ domain, status, ip }: { domain: string; status: DomainState; ip: string }) {
   const { t } = useI18n()
   const d = domain.trim()
@@ -75,23 +83,23 @@ export function DomainStatus({ domain, status, ip }: { domain: string; status: D
     case "idle":
       return null
     case "checking":
-      return <Note tone="pending">{t("dns.checking", { domain: d })}</Note>
+      return <StatusNote tone="pending">{t("dns.checking", { domain: d })}</StatusNote>
     case "invalid":
-      return <Note tone="error">{t("error.invalid_hostname")}</Note>
+      return <StatusNote tone="error">{t("error.invalid_hostname")}</StatusNote>
     case "done": {
       const c = status.check
-      if (c.pointsHere) return <Note tone="ok">{t("dns.ok", { domain: d })}</Note>
+      if (c.pointsHere) return <StatusNote tone="ok">{t("dns.ok", { domain: d })}</StatusNote>
       if (c.addresses.length > 0)
         return (
-          <Note tone="warn">
+          <StatusNote tone="warn">
             {t("dns.elsewhere", {
               domain: d,
               addresses: c.addresses.join(", "),
               ip,
             })}
-          </Note>
+          </StatusNote>
         )
-      return <Note tone="warn">{t("dns.none", { domain: d, ip })}</Note>
+      return <StatusNote tone="warn">{t("dns.none", { domain: d, ip })}</StatusNote>
     }
   }
 }

@@ -5,10 +5,10 @@ import Link from "next/link"
 import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, CircleAlertIcon, CircleCheckIcon } from "lucide-react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { ClientsOverview } from "@/components/clients/clients-overview"
+import { StatusBadge } from "@/components/status"
 import { TrafficHistory } from "@/components/traffic-history"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -37,19 +37,19 @@ function StatCard({
   sub?: React.ReactNode
 }) {
   return (
-    <Card className="@container/card">
-      <CardHeader>
+    <Card className="@container/card bg-card max-sm:py-4">
+      <CardHeader className="max-sm:gap-1">
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="font-sans text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+        <CardTitle className="font-sans text-2xl font-semibold tracking-tight tabular-nums">
           {value === undefined || value === null || value === false ? <Skeleton className="h-8 w-20" /> : value}
         </CardTitle>
         {badge && <CardAction>{badge}</CardAction>}
       </CardHeader>
       {/* The cards of a row are equally tall; the footer takes what is left,
-          so its tint reaches the bottom of every one of them. */}
-      <CardFooter className="flex-1 flex-col items-start justify-start gap-1.5 text-sm">
-        <div className="flex gap-2 font-medium">{footer || <Skeleton className="h-4 w-32" />}</div>
-        {sub && <div className="text-muted-foreground">{sub}</div>}
+          so its hairline reaches the bottom of every one of them. */}
+      <CardFooter className="flex-1 flex-col items-start justify-start gap-1.5 border-t border-border/60 bg-card text-sm max-sm:gap-1 max-sm:px-3 max-sm:py-4">
+        <div className="flex min-w-0 gap-2 font-medium tabular-nums">{footer || <Skeleton className="h-4 w-32" />}</div>
+        {sub && <div className="min-w-0 text-muted-foreground tabular-nums">{sub}</div>}
       </CardFooter>
     </Card>
   )
@@ -205,7 +205,7 @@ export default function OverviewPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 px-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 dark:*:data-[slot=card]:bg-card">
+      <div className="grid grid-cols-2 gap-3 px-4 *:data-[slot=card]:bg-card sm:gap-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
         <StatCard
           label={t("overview.activeClients")}
           value={clients && active}
@@ -231,17 +231,26 @@ export default function OverviewPage() {
         />
         <StatCard
           label={t("overview.singbox")}
-          value={state && t(`state.${state}`)}
-          badge={sb?.status.version && <Badge variant="outline">{sb.status.version}</Badge>}
-          footer={
-            problem
-              ? t("overview.configNotApplied")
-              : state === "running" && sb
-                ? t("overview.up", {
-                    d: formatDuration(sb.uptimeSeconds, locale),
-                  })
-                : t("overview.startsWithInbound")
+          value={
+            problem ? (
+              <span className="text-lg text-destructive">{t("overview.configNotApplied")}</span>
+            ) : state === "running" && sb ? (
+              formatDuration(sb.uptimeSeconds, locale)
+            ) : state ? (
+              t(`state.${state}`)
+            ) : undefined
           }
+          badge={
+            state && (
+              <StatusBadge
+                tone={state === "running" ? "ok" : state === "starting" ? "pending" : state === "failed" ? "error" : "off"}
+                className="text-xs"
+              >
+                {t(`state.${state}`)}
+              </StatusBadge>
+            )
+          }
+          footer={sb?.status.version ? `sing-box ${sb.status.version}` : t("overview.startsWithInbound")}
           sub={sb && sb.status.restarts > 0 ? tp("overview.restarts", sb.status.restarts) : settings?.publicHost}
         />
       </div>

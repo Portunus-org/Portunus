@@ -4,7 +4,7 @@ import * as React from "react"
 import { CircleXIcon, SearchIcon } from "lucide-react"
 
 import { columnHelper, DataTable } from "@/components/data-table"
-import { Pane, PaneDescription, PaneHeader, PaneTitle } from "@/components/settings-pane"
+import { Pane, PaneContent, PaneDescription, PaneHeader, PaneTitle } from "@/components/settings-pane"
 import { Input } from "@/components/ui/input"
 import { api, type AuditEntry } from "@/lib/api"
 import { useI18n } from "@/lib/i18n"
@@ -113,7 +113,7 @@ export function AuditCard() {
         }),
         col.accessor("ip", {
           header: t("audit.col.ip"),
-          cell: ({ getValue }) => <span className="font-mono text-xs text-muted-foreground">{getValue()}</span>,
+          cell: ({ getValue }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{getValue()}</span>,
         }),
         col.accessor(details, {
           id: "details",
@@ -133,49 +133,52 @@ export function AuditCard() {
         <PaneTitle>{t("audit.title")}</PaneTitle>
         <PaneDescription>{t("audit.description")}</PaneDescription>
       </PaneHeader>
-      <div className="grid gap-3" data-setting="audit-table">
-        <DataTable
-          inset={false}
-          data={shown}
-          columns={columns}
-          getRowId={(a) => String(a.id)}
-          loading={!data && !error}
-          views={(["all", "signins", "changes", "failures"] as const).map((v) => ({
-            value: v,
-            label: t(`audit.view.${v}`),
-            count: v === "all" ? undefined : count(v),
-          }))}
-          view={view}
-          onViewChange={(v) => setView(v as View)}
-          initialSorting={[{ id: "at", desc: true }]}
-          pageSize={10}
-          initialHidden={["details"]}
-          columnLabels={{
-            target: t("audit.col.target"),
-            actor: t("audit.col.actor"),
-            at: t("audit.col.at"),
-            ip: t("audit.col.ip"),
-            details: t("audit.col.details"),
-          }}
-          empty={t("audit.empty")}
-          toolbar={
-            <div className="relative">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t("common.search")}
-                aria-label={t("common.search")}
-                className="h-7 w-32 pl-8 text-sm lg:w-48"
-              />
-            </div>
-          }
-        />
-        {data && data.entries.length >= data.limit && (
-          <p className="text-sm text-muted-foreground">{t("audit.limited", { n: data.limit })}</p>
-        )}
-      </div>
+      <PaneContent>
+        <div className="grid gap-3" data-setting="audit-table">
+          <DataTable
+            inset={false}
+            bordered={true}
+            data={shown}
+            columns={columns}
+            getRowId={(a) => String(a.id)}
+            loading={!data && !error}
+            views={(["all", "signins", "changes", "failures"] as const).map((v) => ({
+              value: v,
+              label: t(`audit.view.${v}`),
+              count: v === "all" ? undefined : count(v),
+            }))}
+            view={view}
+            onViewChange={(v) => setView(v as View)}
+            initialSorting={[{ id: "at", desc: true }]}
+            pageSize={10}
+            initialHidden={["details"]}
+            columnLabels={{
+              target: t("audit.col.target"),
+              actor: t("audit.col.actor"),
+              at: t("audit.col.at"),
+              ip: t("audit.col.ip"),
+              details: t("audit.col.details"),
+            }}
+            empty={t("audit.empty")}
+            toolbar={
+              <div className="relative">
+                <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t("common.search")}
+                  aria-label={t("common.search")}
+                  className="h-8 w-32 pl-8 lg:w-48"
+                />
+              </div>
+            }
+          />
+          {data && data.entries.length >= data.limit && (
+            <p className="text-sm text-muted-foreground">{t("audit.limited", { n: data.limit })}</p>
+          )}
+        </div>
+      </PaneContent>
     </Pane>
   )
 }

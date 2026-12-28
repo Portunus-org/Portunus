@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { RefreshCwIcon } from "lucide-react"
+import { ArrowRightIcon, GlobeLockIcon, RefreshCwIcon } from "lucide-react"
 import { toast } from "@/lib/toast"
 
 import { useConfirm } from "@/components/confirm"
@@ -18,23 +18,25 @@ import { api, errorText, type PanelAccess, type PanelAccessCheck } from "@/lib/a
 import { formatDate } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
 import { useFormErrors } from "@/lib/form-errors"
+import { useSettingsWindow } from "@/lib/settings-dialog"
 
 /** The secret address the panel is opened by, with a way to replace it. */
 export function PanelAddress({ access, onChanged }: { access: PanelAccess; onChanged?: (a: PanelAccess) => void }) {
   const { t } = useI18n()
   const [confirm, confirmDialog] = useConfirm()
   return (
-    <div className="grid gap-2 text-sm" data-setting="access-address">
+    <div className="grid min-w-0 gap-2 text-sm" data-setting="access-address">
       <span className="font-medium">{t("access.address")}</span>
-      <div className="relative">
-        <pre className="rounded-lg bg-muted p-4 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{access.url}</pre>
+      <div className="relative min-w-0">
+        <pre className="min-w-0 rounded-lg bg-muted/45 p-3.5 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{access.url}</pre>
         <CopyButton value={access.url} className="absolute top-2 right-2 text-muted-foreground" />
       </div>
       <span className="text-muted-foreground">{t("access.addressHint", { origin: access.url.slice(0, access.url.lastIndexOf("/")) })}</span>
       {onChanged && (
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button
             type="button"
+            className="w-fit"
             variant="outline"
             size="sm"
             onClick={() =>
@@ -191,6 +193,7 @@ export function PanelAccessStatus({
 /** Settings: opening the panel by its domain. */
 export function PanelAccessCard({ canEdit }: { canEdit: boolean }) {
   const { t } = useI18n()
+  const win = useSettingsWindow()
   const [access, setAccess] = React.useState<PanelAccess | null>(null)
   const [enabled, setEnabled] = React.useState(false)
   const [mode, setMode] = React.useState<"acme" | "own">("acme")
@@ -248,10 +251,21 @@ export function PanelAccessCard({ canEdit }: { canEdit: boolean }) {
           <PaneTitle>{t("access.title")}</PaneTitle>
           <PaneDescription>{t("access.description")}</PaneDescription>
         </PaneHeader>
-        <PaneContent>
-          <fieldset disabled={!canEdit} className="grid gap-7">
+        <PaneContent surface="card">
+          <fieldset disabled={!canEdit} className="grid min-w-0 gap-5">
             {!access.domain ? (
-              <Note tone="warn">{t("access.needsDomain")}</Note>
+              <div className="grid min-w-0 gap-4 rounded-lg bg-muted/45 p-4 sm:p-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-background/80 text-muted-foreground">
+                    <GlobeLockIcon className="size-5" />
+                  </span>
+                  <p className="min-w-0 text-sm leading-relaxed">{t("access.needsDomain")}</p>
+                </div>
+                <Button type="button" variant="outline" size="sm" className="w-full sm:w-fit" onClick={() => win.setSection("domain")}>
+                  {t("access.goToDomain")}
+                  <ArrowRightIcon />
+                </Button>
+              </div>
             ) : (
               <>
                 <SwitchField
@@ -328,14 +342,14 @@ export function PanelAccessCard({ canEdit }: { canEdit: boolean }) {
             )}
           </fieldset>
           <FormError>{errors.form}</FormError>
+          {canEdit && access.domain && (
+            <PaneFooter className="border-t border-border/50 pt-4">
+              <Button type="submit" size="sm" disabled={pending}>
+                {pending ? t("common.saving") : t("common.save")}
+              </Button>
+            </PaneFooter>
+          )}
         </PaneContent>
-        {canEdit && access.domain && (
-          <PaneFooter className="border-t">
-            <Button type="submit" size="sm" disabled={pending}>
-              {pending ? t("common.saving") : t("common.save")}
-            </Button>
-          </PaneFooter>
-        )}
       </form>
     </Pane>
   )
