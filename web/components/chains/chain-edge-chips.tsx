@@ -36,7 +36,7 @@ export function ChainEdgeChips({
           <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground" />
           {nameOf(e.to)}
           {chain.backups.includes(e.from) && (
-            <span className="text-[11px] text-muted-foreground">{backupLabel}</span>
+            <span className="text-xs text-muted-foreground">{backupLabel}</span>
           )}
         </Badge>
       ))}

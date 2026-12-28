@@ -47,7 +47,7 @@ export function QR({ svg, label, className }: { svg: string; label: string; clas
     <img
       src={`data:image/svg+xml;base64,${btoa(svg)}`}
       alt={label}
-      className={cn("aspect-square w-full max-w-56 rounded-lg border bg-white p-2 text-black", className)}
+      className={cn("aspect-square w-full max-w-56 rounded-lg border bg-white p-2.5 text-black shadow-xs", className)}
     />
   )
 }
@@ -58,8 +58,8 @@ function Usage({ client }: { client: Client }) {
   const pct = client.trafficLimit > 0 ? Math.min(100, (used / client.trafficLimit) * 100) : 0
   const days = client.expiresAt ? daysUntil(client.expiresAt) : null
   return (
-    <div className="grid gap-3">
-      <div className="flex items-baseline justify-between">
+    <div className="grid min-w-0 gap-3 rounded-lg bg-muted/40 p-3.5">
+      <div className="flex items-baseline justify-between gap-2">
         <span className="font-medium">{t("clients.drawer.traffic")}</span>
         <span className="tabular-nums">
           {formatBytes(used, locale)}
@@ -73,8 +73,13 @@ function Usage({ client }: { client: Client }) {
           </span>
         </span>
       </div>
-      {client.trafficLimit > 0 && <Progress value={pct} />}
-      <div className="flex justify-between gap-2 text-muted-foreground tabular-nums">
+      {client.trafficLimit > 0 && (
+        <Progress
+          value={pct}
+          className="h-1.5 bg-foreground/15 dark:bg-white/15 [&>[data-slot=progress-indicator]]:bg-foreground dark:[&>[data-slot=progress-indicator]]:bg-zinc-100"
+        />
+      )}
+      <div className="flex flex-wrap justify-between gap-2 text-muted-foreground tabular-nums">
         <span>
           {t("overview.trafficSplit", {
             down: formatBytes(client.download, locale),
@@ -212,10 +217,16 @@ export function Access({ clientId, version = 0 }: { clientId: number; version?: 
       )}
       <div className="divide-y overflow-hidden rounded-lg border">
         {rows.map((r) => (
-          <div key={r.key} className={cn("flex items-center gap-2 px-3 py-2", qr?.label === r.label && "bg-muted/50")}>
+          <div
+            key={r.key}
+            className={cn(
+              "flex items-center gap-2 px-3 py-2 transition-colors",
+              qr?.label === r.label && "bg-muted/70 ring-1 ring-inset ring-border/70"
+            )}
+          >
             <div className="min-w-0 flex-1">
               <div className="truncate font-medium"><ConnectionLabel label={r.label} /></div>
-              <div className="truncate text-xs text-muted-foreground">{r.sub}</div>
+              <div className="truncate text-xs text-muted-foreground tabular-nums">{r.sub}</div>
             </div>
             <Button
               type="button"
@@ -549,7 +560,7 @@ export function ClientDrawer({
             <DrawerTitle className="truncate">{client ? client.name : t("clients.drawer.new")}</DrawerTitle>
             {client && <ClientStatus client={client} />}
           </div>
-          <DrawerDescription>
+          <DrawerDescription className="tabular-nums">
             {client
               ? t("clients.drawer.created", {
                   date: formatDate(client.createdAt, locale),
@@ -559,7 +570,7 @@ export function ClientDrawer({
         </DrawerHeader>
 
         <ScrollArea className={drawerScroll}>
-          <div className="flex flex-col gap-4 px-4 text-sm">
+          <div className="flex flex-col gap-4 px-4 pt-1 pb-6 text-sm">
             {client && (
               <>
                 <Usage client={client} />
@@ -586,27 +597,17 @@ export function ClientDrawer({
           </div>
         </ScrollArea>
 
-        <DrawerFooter>
-          {canEdit && (
-            <Button type="submit" form="client-form" disabled={pending}>
-              {pending ? t("common.saving") : client ? t("common.save") : t("clients.form.create")}
-            </Button>
-          )}
-          <div className="flex gap-2">
-            <DrawerClose asChild>
-              <Button variant="outline" className="flex-1">
-                {t("common.close")}
-              </Button>
-            </DrawerClose>
-            {client && canEdit && (
+        <DrawerFooter className="flex flex-row items-center justify-end gap-2 border-t border-border/60 pt-4">
+          {client && canEdit && (
+            <div className="mr-auto">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon">
+                  <Button variant="outline" size="icon" className="shrink-0">
                     <EllipsisVerticalIcon />
                     <span className="sr-only">{t("clients.more")}</span>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" side="top" className="w-48">
+                <DropdownMenuContent align="start" side="top" className="w-48">
                   <DropdownMenuItem onSelect={() => act(() => api.resetClientTraffic(client.id), t("clients.toast.reset"))}>
                     <RotateCcwIcon />
                     {t("clients.resetTraffic")}
@@ -644,8 +645,18 @@ export function ClientDrawer({
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            )}
-          </div>
+            </div>
+          )}
+          <DrawerClose asChild>
+            <Button variant="outline" className="min-w-0 flex-1 sm:flex-none">
+              {t("common.close")}
+            </Button>
+          </DrawerClose>
+          {canEdit && (
+            <Button type="submit" form="client-form" disabled={pending} className="min-w-0 flex-1 sm:flex-none">
+              {pending ? t("common.saving") : client ? t("common.save") : t("clients.form.create")}
+            </Button>
+          )}
         </DrawerFooter>
         {confirmDialog}
       </DrawerContent>

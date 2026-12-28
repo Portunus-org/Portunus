@@ -78,11 +78,13 @@ export default function LoginPage() {
   return (
     // On a phone the form stands in the upper part of the screen, so that
     // the keyboard, which takes the lower part, covers neither field.
-    <main className="flex min-h-dvh flex-col items-center bg-background p-6 pt-[12dvh] sm:justify-center sm:pt-6">
-      <div className="flex w-full max-w-72 flex-col gap-10">
-        <div className="flex flex-col items-center gap-5">
-          <LogoMark className="size-9" strokeWidth={1.5} />
-          <h1 className="font-serif text-3xl font-medium tracking-tight">Portunus</h1>
+    <main className="flex min-h-dvh flex-col items-center bg-muted/40 p-6 pt-[10dvh] sm:pt-6 sm:justify-center">
+      <div className="flex w-full max-w-sm flex-col gap-8 rounded-2xl border bg-card p-8 shadow-xs">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="size-12 rounded-xl border bg-muted/50 flex items-center justify-center">
+            <LogoMark className="size-6" strokeWidth={1.5} />
+          </div>
+          <h1 className="font-heading text-2xl font-medium tracking-tight">Portunus</h1>
         </div>
         <form onSubmit={onSubmit} onInput={clear} className="grid gap-5" noValidate>
           <FormField id="username" error={errors.username} label={t("login.username")}>
@@ -92,12 +94,16 @@ export default function LoginPage() {
             <Input id="password" name="password" type="password" autoComplete="current-password" required />
           </FormField>
           <FormError>{errors.form ?? (ssoReason && t(ssoReason))}</FormError>
-          <Button type="submit" className="mt-2 w-full" disabled={pending}>
+          <Button
+            type="submit"
+            className="mt-2 w-full transition-[background-color,color,border-color]"
+            disabled={pending}
+          >
             {pending ? t("login.pending") : t("login.submit")}
           </Button>
           {sso && (
             // A plain link: the trip to the provider is a navigation, not a request.
-            <Button asChild variant="outline" className="w-full">
+            <Button asChild variant="outline" className="w-full transition-[background-color,color,border-color]">
               <a href="/api/auth/sso/start">{t("login.sso", { name: sso.name })}</a>
             </Button>
           )}

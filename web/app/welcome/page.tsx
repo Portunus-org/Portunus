@@ -40,7 +40,7 @@ function Hello({ onNext }: { onNext: () => void }) {
     <div className="flex w-full max-w-2xl flex-col items-center gap-10 text-center">
       <Handwriting text={t("welcome.greeting")} className="max-h-40 text-foreground" onDone={() => setReady(true)} />
       <div
-        className={cn("flex flex-col items-center gap-8 transition-all duration-700", ready ? "opacity-100" : "translate-y-2 opacity-0")}
+        className={cn("flex flex-col items-center gap-8 transition-[opacity,transform] duration-700 motion-reduce:transition-none", ready ? "opacity-100" : "translate-y-2 opacity-0")}
       >
         <p className="max-w-md text-balance text-muted-foreground">{t("welcome.lead")}</p>
         <Button size="lg" onClick={onNext} disabled={!ready}>
@@ -199,7 +199,7 @@ function ServerStep({
         </>
       }
     >
-      <div className="grid gap-1.5 rounded-lg border bg-muted/50 p-4">
+      <div className="grid gap-1.5 rounded-lg border bg-muted/50 p-3.5 sm:p-4">
         <span className="text-sm text-muted-foreground">{t("welcome.server.address")}</span>
         {!loaded ? (
           <span className="flex items-center gap-2 text-sm">
@@ -235,7 +235,7 @@ function ServerStep({
           <ChoiceCard value="yes" id="domain-yes" title={t("welcome.server.withDomain")} description={t("welcome.server.withDomainHint")} />
         </RadioGroup>
         {hasDomain === "yes" && (
-          <div className="grid gap-3 duration-300 animate-in fade-in">
+          <div className="mt-1 grid gap-3 pt-2 transition-[opacity,transform] duration-300 animate-in fade-in motion-reduce:transition-none">
             <Input
               value={domain}
               onChange={(e) => (setDomain(e.target.value), clear())}
@@ -358,7 +358,7 @@ function ContinueStep({ hasInbound, onNext, onSkip }: { hasInbound: boolean; onN
   const { t } = useI18n()
   return (
     <div className="flex w-full max-w-xl flex-col items-center gap-8 text-center duration-500 animate-in fade-in slide-in-from-bottom-2">
-      <h1 className="font-heading text-4xl font-semibold text-balance">{t("welcome.continue.title")}</h1>
+      <h1 className="font-heading text-3xl sm:text-4xl tracking-tight font-semibold text-balance">{t("welcome.continue.title")}</h1>
       <p className="max-w-md text-balance text-muted-foreground">
         {t(hasInbound ? "welcome.continue.leadClient" : "welcome.continue.lead")}
       </p>
@@ -524,7 +524,7 @@ function DoneStep({ client, onPanel }: { client: Client | null; onPanel: () => v
     <div className="flex w-full max-w-xl flex-col items-center gap-10 text-center">
       <Handwriting text={t("welcome.done.greeting")} className="max-h-28 text-foreground" onDone={() => setReady(true)} />
       <div
-        className={cn("flex flex-col items-center gap-8 transition-all duration-700", ready ? "opacity-100" : "translate-y-2 opacity-0")}
+        className={cn("flex flex-col items-center gap-8 transition-[opacity,transform] duration-700 motion-reduce:transition-none", ready ? "opacity-100" : "translate-y-2 opacity-0")}
       >
         <p className="max-w-md text-balance text-muted-foreground">
           {client ? t("welcome.done.leadClient", { name: client.name }) : t("welcome.done.lead")}
@@ -600,14 +600,20 @@ function WelcomeFlow() {
   }
 
   if (idle) return null
+  const centeredScreen = step === "hello" || step === "continue" || step === "done"
 
   return (
     <main className="flex min-h-svh flex-col bg-muted">
-      <header className="flex items-center gap-2 p-6 font-heading text-lg font-semibold md:px-10">
+      <header className="flex items-center gap-2 px-4 py-4 font-heading text-lg font-semibold sm:px-6 sm:py-5 md:px-10">
         <LogoMark />
         Portunus
       </header>
-      <div className="flex flex-1 items-start justify-center px-4 pb-16 sm:items-center sm:px-6">
+      <div
+        className={cn(
+          "flex flex-1 justify-center px-4 pb-16 sm:px-6",
+          centeredScreen ? "items-center pt-8" : "items-start sm:items-center"
+        )}
+      >
         {step === "hello" && <Hello onNext={() => setStep(steps[0])} />}
         {step === "password" && <PasswordStep step={index} total={total} invited={invited} onNext={() => next("password")} />}
         {step === "server" && (

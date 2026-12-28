@@ -85,6 +85,7 @@ export function DataTable<T extends RowData>({
   found,
   onRowClick,
   inset = true,
+  bordered = true,
   stackedColumns = [],
 }: {
   data: T[]
@@ -114,6 +115,8 @@ export function DataTable<T extends RowData>({
   onRowClick?: (row: T) => void
   /** The page's side padding; off where the table stands inside something padded already (a settings pane). */
   inset?: boolean
+  /** Whether the table and its mobile rows have an outer frame. */
+  bordered?: boolean
   /** Column ids whose label + value stack on separate full-width lines in the mobile card view. */
   stackedColumns?: string[]
 }) {
@@ -183,7 +186,7 @@ export function DataTable<T extends RowData>({
 
   return (
     <div className="flex w-full flex-col gap-4">
-      <div className={cn("flex items-center justify-between gap-2", inset && "px-4 lg:px-6")}>
+      <div className={cn("flex flex-wrap items-center justify-between gap-2", inset && "px-4 lg:px-6")}>
         {views && view && onViewChange ? (
           <Tabs value={view} onValueChange={changeView}>
             {views.length > 2 && (
@@ -192,7 +195,7 @@ export function DataTable<T extends RowData>({
                   {t("common.view")}
                 </Label>
                 <Select value={view} onValueChange={changeView}>
-                  <SelectTrigger className="flex w-fit @4xl/main:hidden" size="sm" id="view-selector">
+                  <SelectTrigger className="flex h-8 w-fit @4xl/main:hidden" size="default" id="view-selector">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -216,7 +219,7 @@ export function DataTable<T extends RowData>({
               {views.map((v) => (
                 <TabsTrigger key={v.value} value={v.value}>
                   {v.label}
-                  {v.count ? <Badge variant="secondary">{v.count}</Badge> : null}
+                  {v.count ? <Badge variant="secondary" className="tabular-nums">{v.count}</Badge> : null}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -226,11 +229,11 @@ export function DataTable<T extends RowData>({
         ) : (
           <div />
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {hideable.length > 0 && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="h-8">
                   <Columns3Icon data-icon="inline-start" />
                   <span className="sr-only lg:not-sr-only">{t("common.columns")}</span>
                   <ChevronDownIcon data-icon="inline-end" />
@@ -258,10 +261,16 @@ export function DataTable<T extends RowData>({
           // On a phone every row is a card: what it is called and its
           // actions on top, the rest under it as named values, so nothing
           // has to be scrolled sideways to be seen.
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+          <div className={cn("grid grid-cols-[minmax(0,1fr)]", bordered ? "gap-2.5" : "divide-y divide-border/60")}>
             {loading ? (
               Array.from({ length: 3 }, (_, i) => (
-                <div key={i} className="grid gap-3 rounded-lg border p-4">
+                <div
+                  key={i}
+                  className={cn(
+                    "grid gap-2.5",
+                    bordered ? "rounded-xl border p-3.5" : "rounded-none border-0 bg-transparent px-0 py-3.5"
+                  )}
+                >
                   <Skeleton className="h-4 w-1/2" />
                   <Skeleton className="h-4 w-3/4" />
                   <Skeleton className="h-4 w-2/3" />
@@ -282,7 +291,8 @@ export function DataTable<T extends RowData>({
                     data-row-id={row.id}
                     {...tap}
                     className={cn(
-                      "grid grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border bg-card p-4 text-sm",
+                      "grid grid-cols-[minmax(0,1fr)] gap-2.5 text-sm transition-colors",
+                      bordered ? "rounded-xl border bg-card p-3.5 hover:bg-muted/30" : "rounded-none border-0 bg-transparent px-0 py-3.5",
                       tap.className,
                       lit === row.id && "row-found"
                     )}
@@ -324,21 +334,30 @@ export function DataTable<T extends RowData>({
                 )
               })
             ) : (
-              <div className="flex min-h-32 items-center justify-center rounded-lg border p-4 text-center text-sm text-muted-foreground">
+              <div
+                className={cn(
+                  "flex min-h-32 items-center justify-center text-center text-sm text-muted-foreground",
+                  bordered ? "rounded-xl border p-3.5" : "rounded-none border-0 bg-transparent px-0 py-3.5"
+                )}
+              >
                 {empty ?? t("common.noResults")}
               </div>
             )}
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border">
+          <div className={bordered ? "overflow-hidden rounded-lg border" : "min-w-0"}>
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-muted">
+              <TableHeader className={bordered ? "sticky top-0 z-10 bg-muted" : "bg-transparent"}>
                 {table.getHeaderGroups().map((group) => (
                   <TableRow key={group.id} className="hover:bg-transparent">
                     {group.headers.map((header) => {
                       const sorted = header.column.getIsSorted()
                       return (
-                        <TableHead key={header.id} colSpan={header.colSpan}>
+                        <TableHead
+                          key={header.id}
+                          colSpan={header.colSpan}
+                          className={cn("text-xs font-medium text-muted-foreground", !bordered && "first:pl-0 last:pr-0")}
+                        >
                           {header.isPlaceholder ? null : header.column.getCanSort() ? (
                             <button
                               type="button"
@@ -365,7 +384,7 @@ export function DataTable<T extends RowData>({
                   Array.from({ length: 4 }, (_, i) => (
                     <TableRow key={i} className="hover:bg-transparent">
                       {table.getVisibleLeafColumns().map((column, j) => (
-                        <TableCell key={column.id}>
+                        <TableCell key={column.id} className={cn(!bordered && "first:pl-0 last:pr-0")}>
                           {column.id !== "actions" && <Skeleton className="h-4" style={{ width: `${[70, 45, 55, 35][(i + j) % 4]}%` }} />}
                         </TableCell>
                       ))}
@@ -373,9 +392,16 @@ export function DataTable<T extends RowData>({
                   ))
                 ) : table.getRowModel().rows.length ? (
                   table.getRowModel().rows.map((row) => (
-                    <TableRow key={row.id} data-row-id={row.id} className={cn(lit === row.id && "row-found")}>
+                    <TableRow
+                      key={row.id}
+                      data-row-id={row.id}
+                      className={cn("transition-colors", bordered ? "hover:bg-muted/40" : "hover:bg-muted/35", lit === row.id && "row-found")}
+                    >
                       {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id} className={cn(cell.column.id === "actions" && "w-10 text-right")}>
+                        <TableCell
+                          key={cell.id}
+                          className={cn(!bordered && "first:pl-0 last:pr-0", cell.column.id === "actions" && "w-10 text-right")}
+                        >
                           <FlexRender cell={cell} />
                         </TableCell>
                       ))}
@@ -383,7 +409,10 @@ export function DataTable<T extends RowData>({
                   ))
                 ) : (
                   <TableRow className="hover:bg-transparent">
-                    <TableCell colSpan={columns.length} className="h-32 text-center text-muted-foreground">
+                    <TableCell
+                      colSpan={columns.length}
+                      className={cn("h-32 text-center text-muted-foreground", !bordered && "first:pl-0 last:pr-0")}
+                    >
                       {empty ?? t("common.noResults")}
                     </TableCell>
                   </TableRow>
@@ -394,21 +423,21 @@ export function DataTable<T extends RowData>({
         )}
 
         {(pager === "always" || table.getPageCount() > 1) && (
-          <div className="flex items-center justify-between px-2">
-            <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">{tp("common.rows", data.length)}</div>
-            <div className="flex w-full items-center gap-8 lg:w-fit">
+          <div className={cn("flex flex-wrap items-center justify-between gap-2", bordered && "px-2")}>
+            <div className="hidden flex-1 text-sm text-muted-foreground tabular-nums lg:flex">{tp("common.rows", data.length)}</div>
+            <div className="flex w-full flex-wrap items-center gap-4 sm:gap-8 lg:w-fit">
               <div className="hidden items-center gap-2 lg:flex">
                 <Label htmlFor="rows-per-page" className="text-sm font-medium">
                   {t("common.rowsPerPage")}
                 </Label>
                 <Select value={`${pagination.pageSize}`} onValueChange={(v) => table.setPageSize(Number(v))}>
-                  <SelectTrigger size="sm" className="w-20" id="rows-per-page">
+                  <SelectTrigger size="default" className="h-8 w-20 tabular-nums" id="rows-per-page">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent side="top">
                     <SelectGroup>
                       {[10, 20, 50, 100].map((n) => (
-                        <SelectItem key={n} value={`${n}`}>
+                        <SelectItem key={n} value={`${n}`} className="tabular-nums">
                           {n}
                         </SelectItem>
                       ))}

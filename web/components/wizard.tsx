@@ -42,19 +42,30 @@ export function StepFrame({
     return () => cancelAnimationFrame(frame)
   }, [target])
   return (
-    <div key={step} className={cn("flex w-full max-w-xl flex-col gap-6 duration-500 animate-in fade-in slide-in-from-bottom-2", className)}>
+    <div
+      key={step}
+      className={cn(
+        "flex w-full max-w-xl flex-col gap-4 sm:gap-6 duration-500 animate-in fade-in slide-in-from-bottom-2 motion-reduce:animate-none motion-reduce:transition-none",
+        className
+      )}
+    >
       <div className="flex items-center justify-between text-sm text-muted-foreground">
         <span>{t("welcome.step", { n: step, total })}</span>
         {aside}
       </div>
-      <Progress value={filled} className="h-1 *:data-[slot=progress-indicator]:duration-500 *:data-[slot=progress-indicator]:ease-out" />
-      <Card>
-        <CardHeader>
+      <Progress
+        value={filled}
+        className="h-1 *:data-[slot=progress-indicator]:transition-[transform] *:data-[slot=progress-indicator]:duration-300 *:data-[slot=progress-indicator]:ease-out"
+      />
+      <Card className="max-sm:py-3 transition-[border-color,background-color]">
+        <CardHeader className="gap-2 max-sm:gap-1 max-sm:px-4">
           <CardTitle className="text-xl">{title}</CardTitle>
-          {lead && <CardDescription>{lead}</CardDescription>}
+          {lead && <CardDescription className="leading-relaxed">{lead}</CardDescription>}
         </CardHeader>
-        <CardContent className="grid gap-6">{children}</CardContent>
-        <CardFooter className="justify-between gap-2 border-t">{footer}</CardFooter>
+        <CardContent className="grid gap-4 max-sm:gap-3 max-sm:px-4 sm:gap-6">{children}</CardContent>
+        <CardFooter className="flex-wrap justify-between gap-2 border-t max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:rounded-b-xl max-sm:bg-card max-sm:px-4 max-sm:py-3 [&>[data-slot=button]]:min-h-9">
+          {footer}
+        </CardFooter>
       </Card>
     </div>
   )
@@ -80,9 +91,12 @@ export function ChoiceCard({
   children?: React.ReactNode
 }) {
   return (
-    <FieldLabel htmlFor={id}>
-      <Field orientation="horizontal">
-        <FieldContent>
+    <FieldLabel
+      htmlFor={id}
+      className="transition-[border-color,background-color] has-[[data-state=checked]]:border-foreground/40 has-[[data-state=checked]]:bg-muted/40"
+    >
+      <Field orientation="horizontal" className="transition-[border-color,background-color] max-sm:p-3">
+        <FieldContent className="gap-1">
           <FieldTitle className="flex-wrap">
             <span>{title}</span>
             {badges}
@@ -90,7 +104,7 @@ export function ChoiceCard({
           {description && <FieldDescription>{description}</FieldDescription>}
           {children}
         </FieldContent>
-        <RadioGroupItem value={value} id={id} />
+        <RadioGroupItem value={value} id={id} className="transition-[border-color,background-color]" />
       </Field>
     </FieldLabel>
   )

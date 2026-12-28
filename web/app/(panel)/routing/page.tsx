@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowDownIcon, ArrowUpIcon, EllipsisVerticalIcon, PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react"
+import { ArrowDownIcon, ArrowUpIcon, AsteriskIcon, EllipsisVerticalIcon, PencilIcon, PlusIcon, RefreshCwIcon, Trash2Icon } from "lucide-react"
 import { toast } from "@/lib/toast"
 
 import { useConfirm } from "@/components/confirm"
@@ -48,6 +48,31 @@ function targetBroken(target: RouteTarget, nodes: Node[], chains: Chain[]): bool
   if (target.action === "auto") return exits.length === 0 && chains.length === 0
   if (target.action === "node") return !exits.some((n) => n.id === target.nodeId)
   return false
+}
+
+function TargetBadge({ target, label }: { target: RouteTarget; label: string }) {
+  const block = target.action === "block"
+  return (
+    <Badge
+      variant="outline"
+      className={cn(
+        "h-auto min-h-5 min-w-0 max-w-full gap-1.5 px-1.5 whitespace-normal text-left",
+        block
+          ? "border-destructive/35 bg-destructive/10 text-destructive dark:bg-destructive/20"
+          : target.action === "node"
+            ? "text-foreground"
+            : "text-muted-foreground"
+      )}
+    >
+      <span
+        className={cn(
+          "size-2 shrink-0 rounded-full",
+          block ? "bg-destructive" : target.action === "node" ? "bg-foreground" : "bg-muted-foreground/60"
+        )}
+      />
+      <span className="min-w-0 break-words">{label}</span>
+    </Badge>
+  )
 }
 
 export default function RoutingPage() {
@@ -173,7 +198,7 @@ export default function RoutingPage() {
   )
   const defaultTargetCell = (
     <div className="flex flex-wrap items-center gap-2">
-      {defaultTargetText}
+      <TargetBadge target={activeChain?.default ?? routing.default} label={defaultTargetText} />
       {defaultBroken && <StatusBadge tone="error">{t("routing.target.missing")}</StatusBadge>}
     </div>
   )
@@ -181,7 +206,7 @@ export default function RoutingPage() {
     <div className="flex justify-end">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground data-[state=open]:bg-muted">
+          <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:bg-muted data-[state=open]:bg-muted">
             <EllipsisVerticalIcon />
             <span className="sr-only">{t("common.actions")}</span>
           </Button>
@@ -217,7 +242,7 @@ export default function RoutingPage() {
             <span className="font-medium break-words">{list?.name}</span>
           )}
           {list && (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground tabular-nums">
               {[summary(list), list.skipped > 0 && tp("routing.list.skipped", list.skipped)].filter(Boolean).join(", ")}
             </span>
           )}
@@ -226,7 +251,7 @@ export default function RoutingPage() {
               <span className="text-xs text-destructive">{t("routing.list.updateFailed")}</span>
             ) : (
               list.fetchedAt && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {t("routing.list.updated", {
                     date: formatDateTime(list.fetchedAt, locale),
                   })}
@@ -253,7 +278,7 @@ export default function RoutingPage() {
         ),
       target: (
         <div className="flex flex-wrap items-center gap-2">
-          {targetLabel(rule)}
+          <TargetBadge target={rule} label={targetLabel(rule)} />
           {rule.enabled && targetBroken(rule, nodes, chains) && <StatusBadge tone="error">{t("routing.target.missing")}</StatusBadge>}
         </div>
       ),
@@ -279,14 +304,14 @@ export default function RoutingPage() {
         <>
           {canEdit && (
             <div className="flex justify-end">
-              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground" disabled={i === 0} onClick={() => move(rule.id, -1)}>
+              <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:bg-muted" disabled={i === 0} onClick={() => move(rule.id, -1)}>
                 <ArrowUpIcon />
                 <span className="sr-only">{t("routing.rules.moveUp")}</span>
               </Button>
               <Button
                 variant="ghost"
                 size="icon"
-                className="size-8 text-muted-foreground"
+                className="size-8 text-muted-foreground hover:bg-muted"
                 disabled={i === rules.length - 1}
                 onClick={() => move(rule.id, 1)}
               >
@@ -295,7 +320,7 @@ export default function RoutingPage() {
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="size-8 text-muted-foreground data-[state=open]:bg-muted">
+                  <Button variant="ghost" size="icon" className="size-8 text-muted-foreground hover:bg-muted data-[state=open]:bg-muted">
                     <EllipsisVerticalIcon />
                     <span className="sr-only">{t("common.actions")}</span>
                   </Button>
@@ -344,7 +369,7 @@ export default function RoutingPage() {
           <CardDescription>{t("routing.rules.description")}</CardDescription>
           {canEdit && (
             <CardAction>
-              <Button variant="outline" size="sm" onClick={() => openRule(null)}>
+              <Button variant="outline" size="sm" className="h-8" onClick={() => openRule(null)}>
                 <PlusIcon />
                 <span className="sr-only sm:not-sr-only">{t("routing.rules.add")}</span>
               </Button>
@@ -426,13 +451,13 @@ export default function RoutingPage() {
               <div
                 {...cardTap(canEdit ? () => openDefault(defaultScopeId) : undefined)}
                 className={cn(
-                  "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border bg-muted/30 p-4 text-sm",
+                  "grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 rounded-lg border border-t bg-muted/35 p-4 text-sm",
                   canEdit && cardTap(() => {}).className
                 )}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 gap-3">
-                    <span className="pt-0.5 text-muted-foreground">*</span>
+                    <AsteriskIcon className="size-3.5 text-muted-foreground" aria-hidden />
                     {defaultWhat}
                   </div>
                   <div className="-mt-1 -mr-2 shrink-0">{defaultControls}</div>
@@ -480,8 +505,10 @@ export default function RoutingPage() {
                       </TableRow>
                     )
                   })}
-                  <TableRow className="bg-muted/30 hover:bg-muted/40">
-                    <TableCell className="text-muted-foreground">*</TableCell>
+                  <TableRow className="border-t bg-muted/35 hover:bg-muted/40">
+                    <TableCell className="text-muted-foreground">
+                      <AsteriskIcon className="size-3.5 text-muted-foreground" aria-hidden />
+                    </TableCell>
                     <TableCell>{defaultWhat}</TableCell>
                     {showScope && <TableCell>{defaultScopeBadge}</TableCell>}
                     <TableCell>{defaultTargetCell}</TableCell>

@@ -3,22 +3,29 @@
 import * as React from "react"
 
 import { CopyButton } from "@/components/copy-button"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Note } from "@/components/wizard"
 import { api, errorText, type Node, type NodeJoin } from "@/lib/api"
 import { useI18n } from "@/lib/i18n"
 
 function Command({ label, hint, value }: { label: string; hint?: string; value: string }) {
+  const clean = value.trim()
   return (
-    <div className="grid gap-2">
-      <span className="font-medium">{label}</span>
-      {hint && <span className="text-muted-foreground">{hint}</span>}
-      <div className="relative">
-        <ScrollArea className="rounded-lg bg-muted [&_[data-slot=scroll-area-viewport]]:max-h-32">
-          <pre className="p-4 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{value}</pre>
+    <div className="grid min-w-0 gap-2">
+      <span className="font-medium text-foreground">{label}</span>
+      {hint && <span className="text-xs leading-relaxed text-muted-foreground">{hint}</span>}
+      <div className="relative min-w-0 overflow-hidden rounded-lg border border-border bg-muted/60 dark:bg-zinc-950/70">
+        <ScrollArea className="w-full min-w-0 [&_[data-slot=scroll-area-viewport]]:max-h-40">
+          <pre className="p-3.5 pr-12 font-mono text-xs leading-relaxed text-foreground whitespace-pre-wrap break-words">
+            {clean}
+          </pre>
+          <ScrollBar orientation="vertical" />
         </ScrollArea>
-        <CopyButton value={value} className="absolute top-2 right-2 text-muted-foreground" />
+        <CopyButton
+          value={clean}
+          className="absolute top-2 right-2 bg-background/90 text-foreground shadow-xs hover:bg-background"
+        />
       </div>
     </div>
   )

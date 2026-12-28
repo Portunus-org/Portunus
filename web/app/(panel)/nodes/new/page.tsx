@@ -57,13 +57,13 @@ function AgentDone({ node: created }: { node: Node }) {
     <div className="flex w-full max-w-xl flex-col gap-6 duration-500 animate-in fade-in">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">{t("nodeWizard.run.title")}</CardTitle>
-          <CardDescription>{t("nodeWizard.run.lead", { address: node.address })}</CardDescription>
+          <CardTitle className="text-xl break-words">{t("nodeWizard.run.title")}</CardTitle>
+          <CardDescription className="break-words">{t("nodeWizard.run.lead", { address: node.address })}</CardDescription>
         </CardHeader>
-        <CardContent className="grid gap-6">
+        <CardContent className="grid gap-4 sm:gap-6">
           <JoinCommand node={node} />
           {node.standby && <RecoveryKey node={node} />}
-          <ul className="grid gap-4 border-t pt-6">
+          <ul className="grid gap-3 border-t pt-4 sm:gap-4 sm:pt-6">
             <Task
               state={online ? "done" : rejected ? "failed" : "running"}
               label={t(online ? "nodeWizard.run.joined" : "nodeWizard.run.waiting")}
@@ -78,7 +78,7 @@ function AgentDone({ node: created }: { node: Node }) {
           </ul>
         </CardContent>
       </Card>
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" asChild>
           <Link href="/nodes/">{t("common.done")}</Link>
         </Button>
@@ -124,10 +124,10 @@ function LinkDone({ node: created }: { node: Node }) {
     <div className="flex w-full max-w-xl flex-col gap-6 duration-500 animate-in fade-in">
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl">{t("nodeWizard.linkDone.title", { name: node.name })}</CardTitle>
+          <CardTitle className="text-xl break-words">{t("nodeWizard.linkDone.title", { name: node.name })}</CardTitle>
         </CardHeader>
-        <CardContent>
-          <ul className="grid gap-4">
+        <CardContent className="grid gap-3 sm:gap-4">
+          <ul className="grid gap-3 sm:gap-4">
             <Task
               state={measured ? "done" : gaveUp ? "failed" : "running"}
               label={
@@ -142,7 +142,7 @@ function LinkDone({ node: created }: { node: Node }) {
           </ul>
         </CardContent>
       </Card>
-      <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button variant="outline" asChild>
           <Link href="/nodes/">{t("common.done")}</Link>
         </Button>
@@ -259,14 +259,14 @@ export default function NewNodePage() {
         }
       >
         {step === "type" && (
-          <RadioGroup value={kind} onValueChange={(v) => setKind(v as NodeKind)} className="gap-3">
+          <RadioGroup value={kind} onValueChange={(v) => setKind(v as NodeKind)} className="gap-2.5 sm:gap-3">
             <ChoiceCard value="agent" id="k-agent" title={t("nodeWizard.type.agent")} description={t("nodeWizard.type.agentDesc")} />
             <ChoiceCard value="link" id="k-link" title={t("nodeWizard.type.link")} description={t("nodeWizard.type.linkDesc")} />
           </RadioGroup>
         )}
 
         {step === "details" && kind === "agent" && (
-          <>
+          <div className="grid grid-cols-1 gap-4 sm:gap-6">
             <FormField id="name" error={errors.name} label={t("nodes.form.name")}>
               <Input
                 id="name"
@@ -287,9 +287,9 @@ export default function NewNodePage() {
                 spellCheck={false}
               />
             </FormField>
-            <div className="grid gap-3">
+            <div className="grid gap-2.5 sm:gap-3">
               <Label>{t("nodes.form.roles")}</Label>
-              <FieldGroup className="gap-3">
+              <FieldGroup className="gap-2.5 sm:gap-3">
                 <Field orientation="horizontal">
                   <Checkbox id="isExit" checked={isExit} onCheckedChange={(v) => setIsExit(!!v)} />
                   <FieldContent>
@@ -333,11 +333,11 @@ export default function NewNodePage() {
                 </Select>
               </FormField>
             )}
-          </>
+          </div>
         )}
 
         {step === "details" && kind === "link" && (
-          <>
+          <div className="grid grid-cols-1 gap-4 sm:gap-6">
             <FormField id="link" error={errors.link} label={t("nodeWizard.link.link")}>
               <Textarea
                 id="link"
@@ -345,7 +345,7 @@ export default function NewNodePage() {
                 onChange={(e) => setLink(e.target.value)}
                 rows={4}
                 placeholder="vless://…"
-                className="font-mono text-xs break-all"
+                className="font-mono text-xs leading-relaxed break-all"
                 autoCapitalize="none"
                 spellCheck={false}
                 autoFocus
@@ -354,7 +354,7 @@ export default function NewNodePage() {
             <FormField id="name" error={errors.name} label={t("nodes.form.name")} hint={t("nodeWizard.link.nameHint")}>
               <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={64} />
             </FormField>
-          </>
+          </div>
         )}
 
         <FormError>{errors.form}</FormError>

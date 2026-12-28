@@ -31,9 +31,9 @@ export function CAInstall({ compact = false }: { compact?: boolean }) {
   }, [])
 
   return (
-    <div className="grid gap-5 text-sm">
+    <div className="grid min-w-0 gap-5 text-sm">
       {!compact && <p className="text-muted-foreground">{t("ca.lead")}</p>}
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+      <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start">
         {ca?.downloadQr && (
           <div className="grid shrink-0 justify-items-center gap-2 text-center">
             <QR svg={ca.downloadQr} label={t("ca.qr")} className="max-w-40" />
@@ -59,33 +59,33 @@ export function CAInstall({ compact = false }: { compact?: boolean }) {
               panel a phone can reach: without it there is nowhere to point. */}
           {ca && !ca.downloadQr && <p className="text-muted-foreground">{t("ca.qrOff")}</p>}
           {ca && (
-            <div className="grid gap-1">
-              <span>{ca.subject}</span>
+            <div className="grid min-w-0 gap-1">
+              <span className="break-words">{ca.subject}</span>
               <span className="text-muted-foreground">{t("ca.expires", { date: formatDate(ca.notAfter, locale) })}</span>
               <span className="text-muted-foreground" data-setting="ca-fingerprint">
                 {t("ca.fingerprint")}
               </span>
-              <span className="flex items-start gap-1">
-                <code className="min-w-0 font-mono text-xs break-all">{ca.fingerprint.match(/.{2}/g)?.join(":")}</code>
-                <CopyButton value={ca.fingerprint} />
+              <span className="flex min-w-0 items-start gap-2 rounded-lg bg-muted/40 p-3">
+                <code className="min-w-0 flex-1 font-mono text-xs break-all">{ca.fingerprint.match(/.{2}/g)?.join(":")}</code>
+                <CopyButton value={ca.fingerprint} className="shrink-0 text-muted-foreground" />
               </span>
               <span className="text-xs text-muted-foreground">{t("ca.fingerprintHint")}</span>
             </div>
           )}
         </div>
       </div>
-      <Tabs defaultValue="ios">
-        <TabsList>
+      <Tabs defaultValue="ios" className="gap-3">
+        <TabsList className="inline-flex h-9 w-full items-center p-1 sm:w-fit">
           {platforms.map(([id, label]) => (
-            <TabsTrigger key={id} value={id}>
+            <TabsTrigger key={id} value={id} className="h-7 flex-1 px-3 text-xs sm:flex-none sm:text-sm">
               {t(label)}
             </TabsTrigger>
           ))}
         </TabsList>
         {platforms.map(([id, , steps, note]) => (
-          <TabsContent key={id} value={id} className="grid gap-3 pt-1">
+          <TabsContent key={id} value={id} className="grid min-w-0 gap-3 pt-2">
             {/* One step per line of the message. */}
-            <ol className="grid list-decimal gap-1.5 pl-5 marker:text-muted-foreground">
+            <ol className="grid list-decimal gap-2 pl-5 text-sm leading-relaxed marker:text-muted-foreground">
               {t(steps)
                 .split("\n")
                 .map((step, i) => (

@@ -120,8 +120,9 @@ export default function InboundsPage() {
         col.accessor("port", {
           header: t("inbounds.col.port"),
           cell: ({ row }) => (
-            <div className="tabular-nums">
-              <span className="text-muted-foreground">{protocols[row.original.protocol].transport}</span> {row.original.port}
+            <div className="inline-flex items-center gap-2 whitespace-nowrap font-mono text-xs tabular-nums">
+              <span className="text-muted-foreground">{protocols[row.original.protocol].transport}</span>
+              <span>{row.original.port}</span>
             </div>
           ),
         }),
@@ -238,7 +239,7 @@ export default function InboundsPage() {
         }}
         toolbar={
           canEdit && (
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" className="h-8" asChild>
               <Link href="/inbounds/new/">
                 <PlusIcon />
                 <span className="sr-only lg:not-sr-only">{t("inbounds.add")}</span>

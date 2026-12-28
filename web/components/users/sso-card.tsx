@@ -89,8 +89,8 @@ function SSOForm({ settings, callback, onSaved }: { settings: SSOSettings; callb
           <PaneTitle>{t("sso.title")}</PaneTitle>
           <PaneDescription>{t("sso.description")}</PaneDescription>
         </PaneHeader>
-        <PaneContent>
-          <fieldset disabled={!isAdmin} className="grid gap-10">
+        <PaneContent surface="card">
+          <fieldset disabled={!isAdmin} className="grid min-w-0 gap-5">
             <SwitchField
               id="sso-enabled"
               label={t("sso.enabled")}
@@ -99,7 +99,7 @@ function SSOForm({ settings, callback, onSaved }: { settings: SSOSettings; callb
               onCheckedChange={(enabled) => set({ enabled })}
             />
 
-            <PaneGroup title={t("sso.group.provider")}>
+            <PaneGroup title={t("sso.group.provider")} className="gap-5">
               <FormField id="issuer" label={t("sso.issuer")} hint={t("sso.issuerHint")} error={errors.issuer}>
                 {text("issuer", "issuer", { type: "url", placeholder: "https://id.example.com" })}
               </FormField>
@@ -108,10 +108,10 @@ function SSOForm({ settings, callback, onSaved }: { settings: SSOSettings; callb
               </FormField>
             </PaneGroup>
 
-            <PaneGroup title={t("sso.group.client")}>
+            <PaneGroup title={t("sso.group.client")} className="gap-5">
               <Note tone="info">{t("sso.pkce")}</Note>
-              <FormField id="callback" label={t("sso.callback")} hint={t("sso.callbackHint")}>
-                <CopyField id="callback" value={callback} />
+              <FormField id="callback" wide label={t("sso.callback")} hint={t("sso.callbackHint")}>
+                <CopyField id="callback" value={callback} className="min-w-0 w-full" />
               </FormField>
               <FormField id="clientId" label={t("sso.clientId")} error={errors.clientId}>
                 {text("clientId", "clientId")}
@@ -130,8 +130,8 @@ function SSOForm({ settings, callback, onSaved }: { settings: SSOSettings; callb
               </FormField>
             </PaneGroup>
 
-            <PaneGroup title={t("sso.group.access")}>
-              <p className="-mt-3 max-w-2xl text-sm text-muted-foreground">{t("sso.accessLead")}</p>
+            <PaneGroup title={t("sso.group.access")} className="gap-5">
+              <p className="-mt-1 max-w-2xl text-sm text-muted-foreground">{t("sso.accessLead")}</p>
               {roles.map((role) => (
                 <FormField key={role} id={`${role}Group`} label={t("sso.groupFor", { role: t(`role.${role}`) })}>
                   {text(`${role}Group`, `${role}Group`, { placeholder: t("sso.groupPlaceholder") })}
@@ -167,14 +167,14 @@ function SSOForm({ settings, callback, onSaved }: { settings: SSOSettings; callb
             </PaneGroup>
           </fieldset>
           <FormError>{errors.form}</FormError>
+          {isAdmin && (
+            <PaneFooter className="border-t border-border/50 pt-4">
+              <Button type="submit" size="sm" disabled={pending}>
+                {pending ? t("common.saving") : t("common.save")}
+              </Button>
+            </PaneFooter>
+          )}
         </PaneContent>
-        {isAdmin && (
-          <PaneFooter className="border-t">
-            <Button type="submit" size="sm" disabled={pending}>
-              {pending ? t("common.saving") : t("common.save")}
-            </Button>
-          </PaneFooter>
-        )}
       </form>
     </Pane>
   )

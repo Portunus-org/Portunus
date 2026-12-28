@@ -40,29 +40,29 @@ export function FormField({
     children = React.cloneElement(children as React.ReactElement<{ "aria-invalid"?: boolean }>, { "aria-invalid": true })
   useInvalid(id, !!error)
   if (rows) {
-    // A row of the settings: what it is and does on the left, the control
-    // on the right; one under the other where there is no room for two.
+    // A stacked field keeps every label, control and hint on one left spine.
     return (
       <Field
         data-invalid={error ? true : undefined}
         className={cn(
-          wide ? "grid gap-3" : "grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:items-start md:gap-x-10",
+          "grid min-w-0 gap-1.5 transition-[border-color,background-color]",
+          !wide && "max-w-xl",
           className
         )}
       >
-        <FieldContent>
-          <FieldLabel htmlFor={id}>{label}</FieldLabel>
-          {hint && <FieldDescription>{hint}</FieldDescription>}
-        </FieldContent>
-        <div className="grid min-w-0 gap-2">
+        <FieldLabel htmlFor={id} className="text-sm font-medium">
+          {label}
+        </FieldLabel>
+        <div className="grid min-w-0 gap-1.5">
           {children}
           {error && <FieldError>{error}</FieldError>}
         </div>
+        {hint && <FieldDescription className="text-xs leading-relaxed">{hint}</FieldDescription>}
       </Field>
     )
   }
   return (
-    <Field data-invalid={error ? true : undefined} className={className}>
+    <Field data-invalid={error ? true : undefined} className={cn("transition-[border-color,background-color]", className)}>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       {children}
       {error && <FieldError>{error}</FieldError>}
@@ -108,23 +108,23 @@ export function SwitchField({
   /** Extra content under the explanation (a link, for example). */
   children?: React.ReactNode
 }) {
-  // In a settings pane every setting is a row, and a switch sits at the
-  // right end of its row like every other control there.
+  // In a settings card the switch stays on the same horizontal row, at the
+  // card's trailing edge, while the words keep their own shrinking column.
   if (React.useContext(RowsContext)) {
     return (
-      <Field orientation="horizontal" className="gap-10">
-        <FieldContent>
+      <Field orientation="horizontal" className="min-w-0 max-w-none items-center justify-between gap-4 transition-[border-color,background-color]">
+        <FieldContent className="min-w-0">
           <FieldLabel htmlFor={id}>{label}</FieldLabel>
           {hint && <FieldDescription>{hint}</FieldDescription>}
           {children}
         </FieldContent>
-        <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+        <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} className="shrink-0" />
       </Field>
     )
   }
   return (
-    <FieldLabel htmlFor={id}>
-      <Field orientation="horizontal">
+    <FieldLabel htmlFor={id} className="transition-[border-color,background-color]">
+      <Field orientation="horizontal" className="transition-[border-color,background-color]">
         <FieldContent>
           <FieldTitle>{label}</FieldTitle>
           {hint && <FieldDescription>{hint}</FieldDescription>}

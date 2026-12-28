@@ -28,18 +28,18 @@ export function RecoveryKey({ node }: { node: Node }) {
 
   if (error) return <Note tone="error">{error}</Note>
   return (
-    <div className="grid gap-2 text-sm">
+    <div className="grid min-w-0 gap-2 text-sm">
       <span className="font-medium">{t("nodes.recovery.title")}</span>
       <span className="text-muted-foreground">{t("nodes.recovery.hint")}</span>
-      <div className="relative">
+      <div className="relative min-w-0">
         {key ? (
-          <pre className="rounded-lg bg-muted p-4 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{key}</pre>
+          <pre className="rounded-lg border bg-muted/35 p-3.5 pr-12 font-mono text-xs leading-relaxed break-all whitespace-pre-wrap">{key}</pre>
         ) : (
-          <Skeleton className="h-12 w-full rounded-lg" />
+          <Skeleton className="h-12 w-full rounded-lg border bg-muted/35" />
         )}
         {key && <CopyButton value={key} className="absolute top-2 right-2 text-muted-foreground" />}
       </div>
-      <span className="text-muted-foreground">
+      <span className="break-words text-muted-foreground">
         {node.status.copyAt ? t("nodes.recovery.copyAt", { date: formatDateTime(node.status.copyAt, locale) }) : t("nodes.recovery.noCopy")}{" "}
         <Link href="/docs/nodes/" className="text-foreground underline underline-offset-4">
           {t("nodes.recovery.how")}

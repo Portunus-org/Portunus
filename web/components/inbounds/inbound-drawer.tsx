@@ -123,7 +123,7 @@ export function InboundDrawer({
         </DrawerHeader>
 
         <ScrollArea className={drawerScroll}>
-          <form id="inbound-form" onSubmit={onSubmit} onInput={clear} className="flex flex-col gap-4 px-4 text-sm" noValidate>
+          <form id="inbound-form" onSubmit={onSubmit} onInput={clear} className="flex flex-col gap-4 px-4 pt-1 pb-6 text-sm" noValidate>
             {/* The port takes the width its label needs on one line, so both fields stand level. */}
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
               <FormField id="name" error={errors.name} label={t("inbounds.form.name")}>
@@ -317,13 +317,15 @@ export function InboundDrawer({
           </form>
         </ScrollArea>
 
-        <DrawerFooter>
-          <Button type="submit" form="inbound-form" disabled={pending}>
+        <DrawerFooter className="flex flex-row items-center justify-end gap-2 border-t border-border/60 pt-4">
+          <DrawerClose asChild>
+            <Button variant="outline" className="min-w-0 flex-1 sm:flex-none">
+              {t("common.cancel")}
+            </Button>
+          </DrawerClose>
+          <Button type="submit" form="inbound-form" disabled={pending} className="min-w-0 flex-1 sm:flex-none">
             {pending ? t("common.saving") : t("common.save")}
           </Button>
-          <DrawerClose asChild>
-            <Button variant="outline">{t("common.cancel")}</Button>
-          </DrawerClose>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

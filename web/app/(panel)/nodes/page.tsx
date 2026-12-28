@@ -263,18 +263,18 @@ export default function NodesPage() {
         }),
         col.accessor((n) => (n.isExit ? n.clients : undefined), {
           id: "clients",
-          header: t("nodes.col.clients"),
+          header: () => <span className="ml-auto block text-right">{t("nodes.col.clients")}</span>,
           cell: ({ row }) => (
-            <div className="tabular-nums" title={t("nodes.clientsHint")}>
+            <div className="text-right tabular-nums" title={t("nodes.clientsHint")}>
               {row.original.isExit && row.original.clients}
             </div>
           ),
         }),
         col.accessor((n) => n.status.latencyMs, {
           id: "latency",
-          header: t("nodes.col.latency"),
+          header: () => <span className="ml-auto block text-right">{t("nodes.col.latency")}</span>,
           cell: ({ row }) => (
-            <div className="tabular-nums" title={t("nodes.latencyHint")}>
+            <div className="text-right tabular-nums" title={t("nodes.latencyHint")}>
               {row.original.status.latencyMs !== undefined && t("nodes.latency", { ms: row.original.status.latencyMs })}
             </div>
           ),
@@ -429,7 +429,7 @@ export default function NodesPage() {
             const cRules = rulesByChain.get(c.id) ?? []
             return (
               <div
-                className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 in-[dd:not([data-stacked])]:justify-end"
+                className="flex min-w-0 max-w-full flex-wrap items-center gap-2 in-[dd:not([data-stacked])]:justify-end"
                 onClick={(e) => e.stopPropagation()}
               >
                 {cRules.length > 0 ? (
@@ -440,7 +440,7 @@ export default function NodesPage() {
                         key={rule.id}
                         variant="secondary"
                         className={cn(
-                          "h-auto min-h-5 max-w-full min-w-0 shrink cursor-pointer flex-wrap justify-start gap-x-1 gap-y-0.5 py-0.5 whitespace-normal text-left",
+                          "h-auto min-h-5 max-w-full min-w-0 shrink cursor-pointer flex-wrap justify-start gap-x-1.5 gap-y-0.5 px-1.5 py-0.5 whitespace-normal text-left",
                           !rule.enabled && "opacity-50"
                         )}
                         onClick={() => isAdmin && openRuleForChain(rule, c.id)}
@@ -470,8 +470,8 @@ export default function NodesPage() {
           },
         }),
         chainCol.accessor("clients", {
-          header: t("nodes.col.clients"),
-          cell: ({ row }) => <div className="tabular-nums">{row.original.clients}</div>,
+          header: () => <span className="ml-auto block text-right">{t("nodes.col.clients")}</span>,
+          cell: ({ row }) => <div className="text-right tabular-nums">{row.original.clients}</div>,
         }),
         chainCol.display({
           id: "actions",
@@ -506,7 +506,7 @@ export default function NodesPage() {
   )
 
   const addNodeBtn = isAdmin && (
-    <Button variant="outline" size="sm" asChild>
+    <Button variant="outline" size="sm" className="h-8" asChild>
       <Link href="/nodes/new/">
         <PlusIcon />
         <span className="sr-only lg:not-sr-only">{t("nodes.add")}</span>
@@ -650,7 +650,7 @@ export default function NodesPage() {
               }}
               toolbar={
                 <>
-                  <Button variant="outline" size="sm" onClick={check} disabled={checking}>
+                  <Button variant="outline" size="sm" className="h-8" onClick={check} disabled={checking}>
                     <RefreshCwIcon className={checking ? "animate-spin" : undefined} />
                     <span className="sr-only lg:not-sr-only">{t(checking ? "nodes.checking" : "nodes.check")}</span>
                   </Button>
@@ -678,7 +678,7 @@ export default function NodesPage() {
               toolbar={
                 isAdmin &&
                 nodes.length > 0 && (
-                  <Button variant="outline" size="sm" onClick={() => openChainEditor(null)}>
+                  <Button variant="outline" size="sm" className="h-8" onClick={() => openChainEditor(null)}>
                     <PlusIcon />
                     <span className="sr-only lg:not-sr-only">{t("chains.new")}</span>
                   </Button>

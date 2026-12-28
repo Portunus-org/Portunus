@@ -11,7 +11,7 @@ import {
   LanguagesIcon,
   LogOutIcon,
   PaletteIcon,
-  Settings2Icon,
+  SettingsIcon,
 } from "lucide-react"
 
 import { updateChecked } from "@/components/update-card"
@@ -72,7 +72,7 @@ export function NavUser() {
       <Avatar>
         <AvatarFallback>{initials}</AvatarFallback>
       </Avatar>
-      <div className="grid flex-1 text-left text-sm leading-tight">
+      <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
         <span className="truncate font-medium">{user.username}</span>
         <span className="truncate text-xs text-muted-foreground">{t(`role.${user.role}`)}</span>
       </div>
@@ -108,7 +108,7 @@ export function NavUser() {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="pr-12 data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+              className="pr-12 transition-[background-color,color,border-color] data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               {identity}
             </SidebarMenuButton>
@@ -189,7 +189,7 @@ export function NavUser() {
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => openSettings()}>
-                <Settings2Icon />
+                <SettingsIcon />
                 {t("nav.settings")}
               </DropdownMenuItem>
               {/* The documentation is help to turn to, not a page of the work. */}
@@ -213,11 +213,11 @@ export function NavUser() {
             <Button
               variant="ghost"
               size="icon-sm"
-              className="absolute inset-y-0 right-2 my-auto text-sidebar-foreground active:not-aria-[haspopup]:translate-y-0 hover:bg-sidebar-border hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-border"
+              className="absolute inset-y-0 right-2 my-auto size-8 text-sidebar-foreground transition-[background-color,color,border-color] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring active:bg-sidebar-accent dark:hover:bg-sidebar-accent"
               aria-label={gearLabel}
               onClick={() => openSettings(update?.available ? "updates" : undefined)}
             >
-              <Settings2Icon />
+              <SettingsIcon />
               {update?.available && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-sidebar" />}
             </Button>
           </TooltipTrigger>

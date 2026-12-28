@@ -111,19 +111,19 @@ function SettingsCard({
           <PaneTitle>{title}</PaneTitle>
           <PaneDescription>{description}</PaneDescription>
         </PaneHeader>
-        <PaneContent>
-          <fieldset disabled={!isAdmin} className="grid gap-7">
+        <PaneContent surface="card">
+          <fieldset disabled={!isAdmin} className="grid min-w-0 gap-5">
             <FormErrorsContext.Provider value={errors}>{children}</FormErrorsContext.Provider>
           </fieldset>
           <FormError>{errors.form}</FormError>
+          {isAdmin && (
+            <PaneFooter className="border-t border-border/50 pt-2">
+              <Button type="submit" size="sm" disabled={pending}>
+                {pending ? t("common.saving") : t("common.save")}
+              </Button>
+            </PaneFooter>
+          )}
         </PaneContent>
-        {isAdmin && (
-          <PaneFooter className="border-t">
-            <Button type="submit" size="sm" disabled={pending}>
-              {pending ? t("common.saving") : t("common.save")}
-            </Button>
-          </PaneFooter>
-        )}
       </form>
     </Pane>
   )
@@ -179,13 +179,19 @@ function ServerCard({ settings, onSaved }: { settings: Settings; onSaved: () => 
         />
       </FormField>
       {apart && (
-        <div className="grid gap-2 rounded-lg border p-3 text-sm">
-          <p className="text-muted-foreground">
+        <div className="flex min-w-0 max-w-xl flex-col items-start gap-2.5 rounded-lg bg-muted/45 p-3.5 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 flex-1 break-words text-muted-foreground">
             {settings.domain
               ? t("settings.server.apart", { host, domain: settings.domain })
               : t("settings.server.apartNoDomain", { host })}
           </p>
-          <Button type="button" variant="outline" size="sm" className="w-fit" onClick={moveThere}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-auto min-h-8 max-w-full py-1.5 whitespace-normal text-left leading-snug sm:shrink-0 sm:whitespace-nowrap"
+            onClick={moveThere}
+          >
             {t(settings.domain ? "settings.server.moveThere" : "settings.server.useThere", { host })}
           </Button>
         </div>
@@ -329,7 +335,7 @@ function CertificatesCard({ settings, onSaved }: { settings: Settings; onSaved: 
               <span className="text-sm font-medium">{t("settings.certs.nginx")}</span>
               <CopyButton value={nginxSnippet(port)} />
             </div>
-            <pre className="overflow-x-auto rounded-lg bg-muted p-4 font-mono text-xs leading-relaxed">{nginxSnippet(port)}</pre>
+            <pre className="overflow-x-auto rounded-lg bg-muted/45 p-3.5 font-mono text-xs leading-relaxed">{nginxSnippet(port)}</pre>
             <p className="text-sm text-muted-foreground">{t("settings.certs.npmHint", { port })}</p>
           </div>
         </>
@@ -392,24 +398,33 @@ function SingBoxCard() {
         <Skeleton className="h-5 w-20" />
       ),
     ],
-    ...(s?.pid
-      ? ([
-          [
-            t("settings.singbox.pid"),
-            <span key="p" className="font-mono">
-              {s.pid}
-            </span>,
-          ],
-        ] as [string, React.ReactNode][])
-      : []),
-    ...(s?.state === "running" && data
-      ? ([[t("settings.singbox.uptime"), formatDuration(data.uptimeSeconds, locale)]] as [string, React.ReactNode][])
-      : []),
+    [
+      t("settings.singbox.pid"),
+      s?.pid ? (
+        <span className="font-mono tabular-nums">{s.pid}</span>
+      ) : s ? (
+        <span className="text-muted-foreground">{t("common.noResults")}</span>
+      ) : (
+        <Skeleton className="h-5 w-20" />
+      ),
+    ],
+    [
+      t("settings.singbox.uptime"),
+      s?.state === "running" && data ? (
+        <span className="tabular-nums">{formatDuration(data.uptimeSeconds, locale)}</span>
+      ) : s ? (
+        <span className="text-muted-foreground">{t("common.noResults")}</span>
+      ) : (
+        <Skeleton className="h-5 w-20" />
+      ),
+    ],
     [
       t("settings.singbox.restarts"),
-      <span key="r" className="tabular-nums">
-        {s?.restarts ?? 0}
-      </span>,
+      s ? (
+        <span className="tabular-nums">{s.restarts ?? 0}</span>
+      ) : (
+        <Skeleton className="h-5 w-20" />
+      ),
     ],
   ]
 
@@ -436,13 +451,13 @@ function SingBoxCard() {
       <PaneContent className="grid gap-6">
         <dl
           data-setting="singbox-state"
-          className="grid grid-cols-[10rem_1fr] items-center gap-y-3 text-sm md:grid-cols-[minmax(0,1fr)_auto]"
+          className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4"
         >
           {rows.map(([k, v]) => (
-            <React.Fragment key={k}>
-              <dt className="font-medium">{k}</dt>
-              <dd className="text-muted-foreground md:text-right">{v}</dd>
-            </React.Fragment>
+            <div key={k} className="grid min-w-0 gap-1 rounded-lg bg-muted/45 px-4 py-3">
+              <dt className="text-xs text-muted-foreground">{k}</dt>
+              <dd className="min-w-0 text-sm font-medium tabular-nums">{v}</dd>
+            </div>
           ))}
         </dl>
 
@@ -453,21 +468,27 @@ function SingBoxCard() {
         )}
 
         {isAdmin && (
-          <Tabs defaultValue="logs" onValueChange={(v) => (v === "config" ? reloadCfg() : reloadLogs())}>
-            <TabsList>
-              <TabsTrigger value="logs" data-setting="singbox-logs">
-                {t("settings.singbox.logs")}
-              </TabsTrigger>
-              <TabsTrigger value="config" data-setting="singbox-config">
-                {t("settings.singbox.config")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="logs">
+          <Tabs
+            defaultValue="logs"
+            className="min-w-0 gap-4"
+            onValueChange={(v) => (v === "config" ? reloadCfg() : reloadLogs())}
+          >
+            <div className="flex items-center justify-between border-b border-border/60">
+              <TabsList variant="line" className="h-9 gap-4 p-0">
+                <TabsTrigger value="logs" data-setting="singbox-logs">
+                  {t("settings.singbox.logs")}
+                </TabsTrigger>
+                <TabsTrigger value="config" data-setting="singbox-config">
+                  {t("settings.singbox.config")}
+                </TabsTrigger>
+              </TabsList>
+            </div>
+            <TabsContent value="logs" className="min-w-0 pt-0 [&_[data-slot=scroll-area]]:bg-muted/45!">
               <SingboxLogs lines={logs?.lines ?? []} empty={t("settings.singbox.noOutput")} />
             </TabsContent>
-            <TabsContent value="config">
-              <ScrollArea className="h-72 rounded-lg bg-muted">
-                <pre className="p-4 font-mono text-xs leading-relaxed">
+            <TabsContent value="config" className="min-w-0 pt-0">
+              <ScrollArea className="h-72 rounded-lg bg-muted/45">
+                <pre className="p-3.5 font-mono text-xs leading-relaxed">
                   {cfg?.config ? JSON.stringify(cfg.config, null, 2) : t("settings.singbox.notRunning")}
                 </pre>
                 <ScrollBar orientation="horizontal" />
@@ -503,7 +524,7 @@ const mergedSections: Record<string, SectionId> = { subscriptions: "server", cer
 
 interface Section {
   id: SectionId
-  icon: React.ReactNode
+  icon: React.ReactElement<{ className?: string }>
   title: MessageKey
   description: MessageKey
   /**
@@ -642,10 +663,16 @@ const sections: Section[] = [
   },
 ]
 
+const sectionGroups: { label: MessageKey; ids: SectionId[] }[] = [
+  { label: "settings.group.network", ids: ["server", "domain", "access"] },
+  { label: "settings.group.access", ids: ["accounts", "sso", "audit"] },
+  { label: "settings.group.system", ids: ["backup", "updates", "singbox", "about"] },
+]
+
 /** The pane of a section while what it shows is on its way: its shape, in shadcn's Skeleton. */
 function PaneSkeleton() {
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       <div className="grid gap-2">
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-4 w-80 max-w-full" />
@@ -740,7 +767,7 @@ export function SettingsDialog() {
       // The domain with its certificate, then how certificates are
       // obtained, then the authority for connections without a public one.
       body = (
-        <div className="grid gap-16">
+        <div className="grid gap-8">
           <DomainCard />
           {settings && <CertificatesCard key={`certs-${settings.acmeChallenge}`} settings={settings} onSaved={reload} />}
           <CACard />
@@ -783,7 +810,7 @@ export function SettingsDialog() {
   // The search and the list of sections (or what the search found): beside
   // the section on a wide screen, above it on a phone.
   const searchBox = (
-    <div className="relative">
+    <div className="relative min-w-0">
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         type="search"
@@ -791,51 +818,71 @@ export function SettingsDialog() {
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t("settings.search")}
         aria-label={t("settings.search")}
-        className="bg-background pl-9"
+        className={cn("h-9 bg-background pl-9", query ? "pr-9" : "pr-3")}
       />
+      {query && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="absolute top-1/2 right-1.5 size-7 -translate-y-1/2 text-muted-foreground"
+          onClick={() => setQuery("")}
+          aria-label={t("common.close")}
+        >
+          <XIcon className="size-3.5" />
+        </Button>
+      )}
     </div>
   )
   const sectionNav = (
-    <nav className="grid gap-0.5" aria-label={t("settings.title")}>
-      {q &&
-        found.map(({ section: s, hits }) => (
-          <div key={s.id} className="grid gap-0.5">
-            <button
-              type="button"
-              onClick={() => goTo(s.id)}
-              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0"
-            >
-              {s.icon}
-              <span className="min-w-0 flex-1 truncate">{t(s.title)}</span>
-            </button>
-            {hits.map(([anchor, label]) => (
+    <nav className="grid min-w-0 gap-1" aria-label={t("settings.title")}>
+      {q
+        ? found.map(({ section: s, hits }) => (
+            <div key={s.id} className="grid gap-1">
               <button
-                key={anchor}
                 type="button"
-                onClick={() => goTo(s.id, anchor)}
-                className="w-full rounded-md py-1.5 pr-2.5 pl-9 text-left text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+                onClick={() => goTo(s.id)}
+                className="flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-muted-foreground transition-[background-color,color,box-shadow] hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-4 [&_svg]:shrink-0"
               >
-                {t(label)}
+                {s.icon}
+                <span className="min-w-0 flex-1 truncate">{t(s.title)}</span>
               </button>
-            ))}
-          </div>
-        ))}
-      {!q &&
-        allowed.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            data-active={s.id === section.id}
-            onClick={() => open(s.id)}
-            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground data-[active=true]:bg-accent data-[active=true]:font-medium data-[active=true]:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0"
-          >
-            {s.icon}
-            <span className="min-w-0 flex-1 truncate">{t(s.title)}</span>
-            {s.id === "updates" && update?.available && (
-              <span className="size-2 rounded-full bg-primary" aria-label={t("update.tooltip")} />
-            )}
-          </button>
-        ))}
+              {hits.map(([anchor, label]) => (
+                <button
+                  key={anchor}
+                  type="button"
+                  onClick={() => goTo(s.id, anchor)}
+                  className="w-full rounded-md py-1.5 pr-2.5 pl-9 text-left text-sm transition-[background-color,color,box-shadow] hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                >
+                  {t(label)}
+                </button>
+              ))}
+            </div>
+          ))
+        : sectionGroups.map((group) => {
+            const shown = group.ids.flatMap((id) => allowed.filter((s) => s.id === id))
+            if (!shown.length) return null
+            return (
+              <div key={group.label} className="grid gap-1">
+                <p className="px-2.5 pt-3 pb-1 text-xs font-medium text-muted-foreground">{t(group.label)}</p>
+                {shown.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    data-active={s.id === section.id}
+                    onClick={() => open(s.id)}
+                    className="flex w-full min-w-0 items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-muted-foreground transition-[background-color,color,box-shadow] data-[active=false]:hover:bg-accent data-[active=false]:hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-[active=true]:bg-background data-[active=true]:text-foreground data-[active=true]:font-medium data-[active=true]:shadow-xs data-[active=true]:ring-1 data-[active=true]:ring-border/70 dark:data-[active=true]:bg-accent dark:data-[active=true]:ring-border/60 [&_svg]:size-4 [&_svg]:shrink-0"
+                  >
+                    {s.icon}
+                    <span className="min-w-0 flex-1 truncate">{t(s.title)}</span>
+                    {s.id === "updates" && update?.available && (
+                      <span className="size-2 shrink-0 rounded-full bg-primary" aria-label={t("update.tooltip")} />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )
+          })}
       {q && found.length === 0 && <p className="px-2.5 py-2 text-sm text-muted-foreground">{t("common.nothingMatches")}</p>}
     </nav>
   )
@@ -843,12 +890,6 @@ export function SettingsDialog() {
   // On a phone the window takes the whole screen and works like the
   // settings of a phone app: a list of the sections in groups, and a
   // section on a screen of its own with a way back.
-  const groups: SectionId[][] = [
-    ["server", "domain", "access"],
-    ["accounts", "sso", "audit"],
-    ["backup", "updates", "singbox"],
-    ["about"],
-  ]
   const subtitle: Partial<Record<SectionId, string>> = {
     server: settings?.publicHost,
     domain: settings ? settings.domain || t("domain.none") : undefined,
@@ -869,15 +910,15 @@ export function SettingsDialog() {
       ? "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-left-16"
       : ""
   const phoneHome = (
-    <div className="grid gap-6 px-4 pt-2 pb-8">
+    <div className="grid w-full min-w-0 max-w-full gap-6 px-4 pt-3 pb-10">
       {searchBox}
       {q
         ? sectionNav
-        : groups.map((ids) => {
-            const shown = ids.flatMap((id) => allowed.filter((s) => s.id === id))
+        : sectionGroups.map((group) => {
+            const shown = group.ids.flatMap((id) => allowed.filter((s) => s.id === id))
             if (!shown.length) return null
             return (
-              <div key={ids[0]} className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+              <div key={group.label} className="overflow-hidden rounded-xl border bg-card">
                 {shown.map((s, i) => (
                   <button
                     key={s.id}
@@ -887,7 +928,7 @@ export function SettingsDialog() {
                       open(s.id)
                     }}
                     className={cn(
-                      "flex w-full items-center gap-4 px-4 py-3.5 text-left transition-colors active:bg-muted [&>svg]:size-5 [&>svg]:shrink-0",
+                      "flex w-full min-w-0 items-center gap-4 px-4 py-3.5 text-left transition-[background-color,color,box-shadow] hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/50 active:bg-muted [&>svg]:size-5 [&>svg]:shrink-0",
                       i > 0 && "border-t"
                     )}
                   >
@@ -897,9 +938,9 @@ export function SettingsDialog() {
                       {subtitle[s.id] && <span className="truncate text-sm text-muted-foreground">{subtitle[s.id]}</span>}
                     </span>
                     {s.id === "updates" && update?.available && (
-                      <span className="size-2 rounded-full bg-primary" aria-label={t("update.tooltip")} />
+                      <span className="size-2 shrink-0 rounded-full bg-primary" aria-label={t("update.tooltip")} />
                     )}
-                    <ChevronRightIcon className="text-muted-foreground" />
+                    <ChevronRightIcon className="shrink-0 text-muted-foreground" />
                   </button>
                 ))}
               </div>
@@ -911,7 +952,7 @@ export function SettingsDialog() {
   return (
     <Dialog open={win.open} onOpenChange={(o) => !o && (setCameBack(false), win.close())}>
       <DialogContent
-        showCloseButton={!isMobile}
+        showCloseButton={false}
         // On a phone nothing is focused on opening: the first button would be
         // the close button, outlined before anything was touched.
         onOpenAutoFocus={(e) => {
@@ -922,15 +963,15 @@ export function SettingsDialog() {
         className={cn(
           "flex gap-0 overflow-hidden p-0",
           isMobile
-            ? "h-dvh w-full max-w-none flex-col rounded-none bg-background ring-0 sm:max-w-none"
-            : "h-[min(52rem,90svh)] w-[calc(100%-2rem)] max-w-none sm:max-w-6xl"
+            ? "h-dvh w-full min-w-0 max-w-full flex-col rounded-none bg-background ring-0 sm:max-w-none"
+            : "h-[min(52rem,88svh)] w-[calc(100%-2rem)] max-w-none sm:max-w-6xl"
         )}
       >
         <DialogTitle className="sr-only">{t("settings.title")}</DialogTitle>
         <DialogDescription className="sr-only">{t(section.title)}</DialogDescription>
         {isMobile ? (
           <>
-            <header className="grid h-14 shrink-0 grid-cols-[2.5rem_1fr_2.5rem] items-center px-2">
+            <header className="sticky top-0 z-10 grid h-14 shrink-0 grid-cols-[2.5rem_1fr_2.5rem] items-center border-b bg-background/95 px-2">
               {phoneSection ? (
                 <Button
                   variant="ghost"
@@ -960,11 +1001,14 @@ export function SettingsDialog() {
               </Button>
             </header>
             {/* A screen of its own: it starts at its top, and moves in. */}
-            <ScrollArea key={phoneSection ?? "home"} className="min-h-0 flex-1">
-              <div className={cn(slide, "motion-safe:duration-300 motion-safe:ease-out")}>
+            <ScrollArea
+              key={phoneSection ?? "home"}
+              className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block! min-w-0 max-w-full overflow-x-hidden"
+            >
+              <div className={cn("w-full min-w-0 max-w-full", slide, "motion-safe:duration-300 motion-safe:ease-out")}>
                 {phoneSection ? (
                   <SaidAboveContext.Provider value={t(section.title)}>
-                    <div className="phone-settings px-4 pt-2 pb-10">{body ?? <PaneSkeleton />}</div>
+                    <div className="phone-settings w-full min-w-0 max-w-full px-4 pt-3 pb-10">{body ?? <PaneSkeleton />}</div>
                   </SaidAboveContext.Provider>
                 ) : (
                   phoneHome
@@ -974,15 +1018,45 @@ export function SettingsDialog() {
           </>
         ) : (
           <>
-            <aside className="flex w-64 shrink-0 flex-col gap-4 border-r bg-muted/40 p-3">
-              {searchBox}
-              {sectionNav}
-            </aside>
-            <ScrollArea className="min-w-0 flex-1">
-              <div className="p-10">
-                <div className="mx-auto max-w-3xl">{body ?? <PaneSkeleton />}</div>
+            <aside className="flex w-68 shrink-0 flex-col border-r bg-muted/30">
+              <div className="p-3.5 pb-2">{searchBox}</div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">{sectionNav}</div>
+              <div className="border-t px-3.5 py-2.5 text-xs text-muted-foreground hidden md:flex items-center justify-between">
+                <span>{t("settings.shortcutClose")}</span>
+                <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">Esc</kbd>
               </div>
-            </ScrollArea>
+            </aside>
+            <div className="flex min-w-0 flex-1 flex-col bg-background">
+              <header className="sticky top-0 z-10 flex h-13 shrink-0 items-center justify-between gap-4 border-b bg-background px-6">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-sm text-muted-foreground">{t("settings.title")}</span>
+                  <ChevronRightIcon className="size-3.5 shrink-0 text-muted-foreground/70" />
+                  <div className="flex min-w-0 items-center gap-2">
+                    {React.cloneElement(section.icon, { className: "size-4 shrink-0 text-muted-foreground" })}
+                    <span className="truncate font-medium text-foreground">{t(section.title)}</span>
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0"
+                  onClick={() => win.close()}
+                  aria-label={t("common.close")}
+                >
+                  <XIcon />
+                </Button>
+              </header>
+              <ScrollArea className="min-h-0 min-w-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
+                <div
+                  className={cn(
+                    "mx-auto w-full px-6 py-6 lg:px-10 lg:py-8",
+                    section.id === "audit" ? "max-w-4xl" : "max-w-3xl"
+                  )}
+                >
+                  {body ?? <PaneSkeleton />}
+                </div>
+              </ScrollArea>
+            </div>
           </>
         )}
       </DialogContent>

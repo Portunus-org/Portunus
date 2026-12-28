@@ -34,10 +34,10 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
+            <SidebarMenuButton asChild className="items-center gap-2.5 data-[slot=sidebar-menu-button]:p-1.5!">
               <Link href="/">
                 <LogoMark className="size-5!" />
-                <span className="font-heading text-lg font-semibold">Portunus</span>
+                <span className="font-heading text-lg font-medium tracking-tight">Portunus</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

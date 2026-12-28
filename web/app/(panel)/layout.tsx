@@ -47,7 +47,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       className="h-svh overflow-hidden"
       style={
         {
-          "--sidebar-width": "calc(var(--spacing) * 72)",
+          "--sidebar-width": "calc(var(--spacing) * 62)",
           "--header-height": "calc(var(--spacing) * 12)",
         } as React.CSSProperties
       }
@@ -59,7 +59,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {/* A new page starts at its top, with its scrollbar announced anew. */}
         <ScrollArea key={pathname} className="min-h-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
           <div className="@container/main flex flex-1 flex-col gap-2">
-            <div className="flex flex-col gap-4 py-4 md:gap-6 md:py-6">{children}</div>
+            <div className="flex flex-col gap-5 py-4 md:gap-6 md:py-6">{children}</div>
           </div>
         </ScrollArea>
       </SidebarInset>
