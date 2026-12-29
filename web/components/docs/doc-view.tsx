@@ -8,6 +8,7 @@ import { ArrowLeftIcon, ArrowRightIcon, InfoIcon } from "lucide-react"
 import { CopyButton } from "@/components/copy-button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { docs, findDoc, type DocBlock } from "@/lib/docs"
 import { useI18n } from "@/lib/i18n"
@@ -72,8 +73,11 @@ function Block({ block }: { block: DocBlock }) {
   }
   if ("code" in block) {
     return (
-      <div className="relative">
-        <pre className="overflow-x-auto rounded-lg bg-muted p-4 pr-12 font-mono text-xs leading-relaxed text-foreground">{block.code}</pre>
+      <div className="relative min-w-0">
+        <ScrollArea className="min-w-0 rounded-lg bg-muted">
+          <pre className="p-4 pr-12 font-mono text-xs leading-relaxed text-foreground">{block.code}</pre>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
         <CopyButton value={block.code} className="absolute top-2 right-2 text-muted-foreground" />
       </div>
     )

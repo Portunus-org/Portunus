@@ -335,7 +335,10 @@ function CertificatesCard({ settings, onSaved }: { settings: Settings; onSaved: 
               <span className="text-sm font-medium">{t("settings.certs.nginx")}</span>
               <CopyButton value={nginxSnippet(port)} />
             </div>
-            <pre className="overflow-x-auto rounded-lg bg-muted/45 p-3.5 font-mono text-xs leading-relaxed">{nginxSnippet(port)}</pre>
+            <ScrollArea className="min-w-0 rounded-lg bg-muted/45">
+              <pre className="p-3.5 font-mono text-xs leading-relaxed">{nginxSnippet(port)}</pre>
+              <ScrollBar orientation="horizontal" />
+            </ScrollArea>
             <p className="text-sm text-muted-foreground">{t("settings.certs.npmHint", { port })}</p>
           </div>
         </>
@@ -1020,7 +1023,9 @@ export function SettingsDialog() {
           <>
             <aside className="flex w-68 shrink-0 flex-col border-r bg-muted/30">
               <div className="p-3.5 pb-2">{searchBox}</div>
-              <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">{sectionNav}</div>
+              <ScrollArea className="min-h-0 min-w-0 flex-1 [&_[data-slot=scroll-area-viewport]>div]:block!">
+                <div className="px-2 pb-3">{sectionNav}</div>
+              </ScrollArea>
               <div className="border-t px-3.5 py-2.5 text-xs text-muted-foreground hidden md:flex items-center justify-between">
                 <span>{t("settings.shortcutClose")}</span>
                 <kbd className="rounded border bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">Esc</kbd>

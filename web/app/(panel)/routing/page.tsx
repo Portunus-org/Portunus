@@ -378,30 +378,26 @@ export default function RoutingPage() {
         </CardHeader>
         <CardContent className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 text-sm">
           {chains.length > 0 && (
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
-              <Tabs
-                value={effectiveScope == null ? "all" : String(effectiveScope)}
-                onValueChange={(v) => setScopeFilter(v === "all" ? null : Number(v))}
-              >
-                <TabsList className="h-auto! max-w-full flex-wrap justify-start gap-1 p-1">
-                  <TabsTrigger value="all" className="h-auto flex-none px-2.5 py-1">
-                    {t("routing.rules.filter.all")}
+            <Tabs
+              value={effectiveScope == null ? "all" : String(effectiveScope)}
+              onValueChange={(v) => setScopeFilter(v === "all" ? null : Number(v))}
+              className="min-w-0"
+            >
+              <TabsList className="h-auto! max-w-full flex-wrap justify-start gap-1 p-1">
+                <TabsTrigger value="all" className="h-auto flex-none px-2.5 py-1">
+                  {t("routing.rules.filter.all")}
+                </TabsTrigger>
+                {chains.map((c) => (
+                  <TabsTrigger key={c.id} value={String(c.id)} className="h-auto flex-none px-2.5 py-1">
+                    <span
+                      className="size-2 shrink-0 rounded-full bg-foreground"
+                      style={c.color ? { backgroundColor: c.color } : undefined}
+                    />
+                    <span>{c.name}</span>
                   </TabsTrigger>
-                  {chains.map((c) => (
-                    <TabsTrigger key={c.id} value={String(c.id)} className="h-auto flex-none px-2.5 py-1">
-                      <span
-                        className="size-2 shrink-0 rounded-full bg-foreground"
-                        style={c.color ? { backgroundColor: c.color } : undefined}
-                      />
-                      <span>{c.name}</span>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-              {effectiveScope != null && (
-                <p className="text-xs text-muted-foreground">{t("chains.stage.filterHint")}</p>
-              )}
-            </div>
+                ))}
+              </TabsList>
+            </Tabs>
           )}
           {isMobile ? (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
