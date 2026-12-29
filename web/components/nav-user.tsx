@@ -17,6 +17,7 @@ import {
 import { updateChecked } from "@/components/update-card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   DropdownMenu,
@@ -131,7 +132,9 @@ export function NavUser() {
                   {t(screen === "theme" ? "nav.theme" : "nav.language")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <div className="max-h-72 overflow-y-auto">{screen === "theme" ? themes : languages}</div>
+                <ScrollArea className="[&_[data-slot=scroll-area-viewport]]:max-h-72 [&_[data-slot=scroll-area-viewport]>div]:block!">
+                  {screen === "theme" ? themes : languages}
+                </ScrollArea>
               </div>
             ) : (
               <>
