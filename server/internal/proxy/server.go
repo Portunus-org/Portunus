@@ -186,7 +186,9 @@ func serverInbound(in Inbound, clients []Client) (obj, error) {
 
 	case Hysteria2:
 		for _, c := range clients {
-			users = append(users, obj{"name": c.UserName(), "password": c.Password})
+			for _, u := range c.Users() {
+				users = append(users, obj{"name": u.Name, "password": u.Password})
+			}
 		}
 		o["tls"] = serverTLS(in, "h3")
 		if in.Settings.MasqueradeURL != "" {
@@ -199,7 +201,7 @@ func serverInbound(in Inbound, clients []Client) (obj, error) {
 	case TUIC:
 		for _, c := range clients {
 			for _, u := range c.Users() {
-				users = append(users, obj{"name": u.Name, "uuid": u.UUID, "password": c.Password})
+				users = append(users, obj{"name": u.Name, "uuid": u.UUID, "password": u.Password})
 			}
 		}
 		o["congestion_control"] = "bbr"
@@ -207,7 +209,9 @@ func serverInbound(in Inbound, clients []Client) (obj, error) {
 
 	case Trojan:
 		for _, c := range clients {
-			users = append(users, obj{"name": c.UserName(), "password": c.Password})
+			for _, u := range c.Users() {
+				users = append(users, obj{"name": u.Name, "password": u.Password})
+			}
 		}
 		o["tls"] = serverTLS(in, "h2", "http/1.1")
 		if host, port, err := net.SplitHostPort(in.Fallback); err == nil {
@@ -218,7 +222,9 @@ func serverInbound(in Inbound, clients []Client) (obj, error) {
 
 	case Shadowsocks:
 		for _, c := range clients {
-			users = append(users, obj{"name": c.UserName(), "password": c.Password})
+			for _, u := range c.Users() {
+				users = append(users, obj{"name": u.Name, "password": u.Password})
+			}
 		}
 		o["method"] = in.Settings.Method
 		o["password"] = in.Secret.ServerPSK

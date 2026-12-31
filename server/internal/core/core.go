@@ -642,8 +642,9 @@ func toProxyClient(cl *store.ClientRow) proxy.Client {
 	if len(chainIDs) > 1 {
 		for _, cid := range chainIDs[1:] {
 			c.Extras = append(c.Extras, proxy.ExtraUser{
-				Name: chainUserName(cl.ID, chainIDs, cid),
-				UUID: chainCredential(cl, chainIDs, cid),
+				Name:     chainUserName(cl.ID, chainIDs, cid),
+				UUID:     chainCredential(cl, chainIDs, cid),
+				Password: chainPassword(cl, chainIDs, cid),
 			})
 		}
 	}
