@@ -131,7 +131,7 @@ export function Access({ clientId, version = 0 }: { clientId: number; version?: 
   const { openSettings } = useSettingsWindow()
   const { t } = useI18n()
   const [access, setAccess] = React.useState<ClientAccess | null>(null)
-  const [qr, setQr] = React.useState<{ svg: string; label: string } | null>(null)
+  const [qr, setQr] = React.useState<{ key: string; svg: string; label: string } | null>(null)
 
   React.useEffect(() => {
     let alive = true
@@ -140,9 +140,10 @@ export function Access({ clientId, version = 0 }: { clientId: number; version?: 
         if (!alive) return
         setAccess(a)
         const first = a.subscriptionQr
-          ? { svg: a.subscriptionQr, label: t("clients.drawer.subscription") }
+          ? { key: "sub", svg: a.subscriptionQr, label: t("clients.drawer.subscription") }
           : a.links[0]
             ? {
+                key: "l0",
                 svg: a.links[0].qr,
                 label: a.links[0].label || a.links[0].name || protocols[a.links[0].protocol].label,
               }
@@ -221,7 +222,7 @@ export function Access({ clientId, version = 0 }: { clientId: number; version?: 
             key={r.key}
             className={cn(
               "flex items-center gap-2 px-3 py-2 transition-colors",
-              qr?.label === r.label && "bg-muted/70 ring-1 ring-inset ring-border/70"
+              qr?.key === r.key && "bg-muted/70 ring-1 ring-inset ring-border/70"
             )}
           >
             <div className="min-w-0 flex-1">
@@ -233,7 +234,7 @@ export function Access({ clientId, version = 0 }: { clientId: number; version?: 
               variant="ghost"
               size="icon-sm"
               className="text-muted-foreground"
-              onClick={() => setQr({ svg: r.qr, label: r.label })}
+              onClick={() => setQr({ key: r.key, svg: r.qr, label: r.label })}
             >
               <QrCodeIcon />
               <span className="sr-only">{t("clients.drawer.showQr")}</span>

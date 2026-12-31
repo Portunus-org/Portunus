@@ -2,6 +2,8 @@ package core
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -344,5 +346,178 @@ func TestClientMultiChain(t *testing.T) {
 	}
 	if len(updated.Chains()) != 0 || updated.ChainID != nil {
 		t.Fatalf("expected cleared chains, got %+v", updated)
+	}
+}
+
+// TestClientMultiChainPasswordProtocols verifies that password-only protocols
+// (Hysteria2, Trojan, Shadowsocks) as well as UUID protocols (VLESS, TUIC) all
+// emit links with independent credentials for every assigned chain — including
+// chains that enter through separate entry nodes.
+func TestClientMultiChainPasswordProtocols(t *testing.T) {
+	c, _ := newBindingCore(t)
+	ctx := context.Background()
+	if err := c.SetPublicHost(ctx, "main.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	protocols := []struct {
+		proto proxy.Protocol
+		port  int
+	}{
+		{proxy.Hysteria2, 443},
+		{proxy.VLESS, 443},
+		{proxy.TUIC, 8443},
+		{proxy.Trojan, 9443},
+		{proxy.Shadowsocks, 10443},
+	}
+	for _, p := range protocols {
+		if _, err := c.CreateInbound(ctx, InboundInput{Protocol: p.proto, Port: p.port, Enabled: true}); err != nil {
+			t.Fatalf("create %s: %v", p.proto, err)
+		}
+	}
+	now := time.Now()
+	mkNode := func(name, address string, isEntry, isExit bool) int64 {
+		n, err := c.CreateNode(ctx, NodeInput{Name: name, Kind: NodeAgent, Address: address, IsEntry: isEntry, IsExit: isExit, Enabled: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if isEntry {
+			n.Settings.JoinedAt = &now
+			if err := c.saveNode(ctx, n); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return n.ID
+	}
+	moscow := mkNode("Moscow", "203.0.113.21", true, false)
+	helsinki := mkNode("Helsinki", "203.0.113.22", false, true)
+	hongkong := mkNode("Honkong", "203.0.113.23", true, false)
+	singapore := mkNode("Singapore", "203.0.113.24", false, true)
+
+	eu, err := c.CreateChain(ctx, ChainInput{
+		Name:    "Europe",
+		Edges:   []EdgeInput{{From: 0, To: helsinki}, {From: moscow, To: helsinki}},
+		Backups: []int64{moscow},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	asia, err := c.CreateChain(ctx, ChainInput{
+		Name:  "Asia",
+		Edges: []EdgeInput{{From: hongkong, To: singapore}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cl, err := c.CreateClient(ctx, ClientInput{Name: "san4ezk", Enabled: true, Chains: &[]int64{eu.ID, asia.ID}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	links, err := c.ClientLinks(ctx, cl)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 3 entries (Main->Europe, Moscow->Europe, Honkong->Asia) × 5 protocols = 15 links.
+	wantPerProto := map[string]bool{
+		"Main → Europe":   false,
+		"Moscow → Europe": false,
+		"Honkong → Asia":  false,
+	}
+	for _, p := range protocols {
+		seenLabels := map[string]bool{}
+		for _, l := range links {
+			if l.Inbound.Protocol != p.proto {
+				continue
+			}
+			seenLabels[l.Label] = true
+			if l.Label == "Honkong → Asia" {
+				if l.Host != "203.0.113.23" {
+					t.Fatalf("%s asia host = %q, want 203.0.113.23", p.proto, l.Host)
+				}
+				if l.UUID == cl.UUID || l.Password == "" || l.Password == cl.Password {
+					t.Fatalf("%s asia link reused base credential: uuid=%q pass=%q", p.proto, l.UUID, l.Password)
+				}
+			} else {
+				if l.UUID != cl.UUID || l.Password != cl.Password {
+					t.Fatalf("%s europe link %q did not use base credential", p.proto, l.Label)
+				}
+			}
+		}
+		for label := range wantPerProto {
+			if !seenLabels[label] {
+				t.Fatalf("protocol %s missing link %q; got %v", p.proto, label, seenLabels)
+			}
+		}
+	}
+
+	// Server config must include both credentials (base and derived) on every protocol inbound.
+	ins, err := c.Inbounds(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pc := toProxyClient(cl)
+	if len(pc.Extras) != 1 || pc.Extras[0].Password == "" || pc.Extras[0].Password == pc.Password {
+		t.Fatalf("unexpected ExtraUser: %+v", pc.Extras)
+	}
+	cfgBytes, err := proxy.ServerConfig(ins, []proxy.Client{pc}, "127.0.0.1:2054", proxy.ACMEOptions{}, proxy.Routing{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Inbounds []struct {
+			Type  string           `json:"type"`
+			Users []map[string]any `json:"users"`
+		} `json:"inbounds"`
+	}
+	if err := json.Unmarshal(cfgBytes, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	euUser := chainUserName(cl.ID, cl.Chains(), eu.ID)
+	asiaUser := chainUserName(cl.ID, cl.Chains(), asia.ID)
+	for _, ib := range cfg.Inbounds {
+		if len(ib.Users) != 2 {
+			t.Fatalf("inbound %s users = %+v, want 2 (eu + asia)", ib.Type, ib.Users)
+		}
+		byName := map[string]map[string]any{}
+		for _, u := range ib.Users {
+			byName[u["name"].(string)] = u
+		}
+		if byName[euUser] == nil || byName[asiaUser] == nil {
+			t.Fatalf("inbound %s missing users: %+v", ib.Type, ib.Users)
+		}
+		if pw1, ok := byName[euUser]["password"].(string); ok {
+			pw2, _ := byName[asiaUser]["password"].(string)
+			if pw1 != cl.Password || pw2 == "" || pw2 == cl.Password {
+				t.Fatalf("inbound %s bad passwords: eu=%q asia=%q", ib.Type, pw1, pw2)
+			}
+		}
+	}
+
+	// Client profile must carry distinct passwords per chain outbound.
+	servers := make([]proxy.ProfileServer, 0, len(links))
+	for _, l := range links {
+		servers = append(servers, proxy.ProfileServer{Host: l.Host, Inbound: l.Inbound, UUID: l.UUID, Password: l.Password, Label: l.Label})
+	}
+	profBytes, err := proxy.ClientProfile(pc, servers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var prof struct {
+		Outbounds []map[string]any `json:"outbounds"`
+	}
+	if err := json.Unmarshal(profBytes, &prof); err != nil {
+		t.Fatal(err)
+	}
+	var foundAsiaHy2 bool
+	for _, ob := range prof.Outbounds {
+		if ob["type"] == "hysteria2" && strings.HasPrefix(ob["tag"].(string), "Honkong → Asia") {
+			foundAsiaHy2 = true
+			if ob["password"] == cl.Password || ob["password"] == "" {
+				t.Fatalf("profile hysteria2 asia outbound reused base password: %+v", ob)
+			}
+		}
+	}
+	if !foundAsiaHy2 {
+		t.Fatalf("profile missing Honkong → Asia hysteria2 outbound: %+v", prof.Outbounds)
 	}
 }

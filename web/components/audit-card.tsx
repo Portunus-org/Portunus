@@ -113,7 +113,7 @@ export function AuditCard() {
         }),
         col.accessor("ip", {
           header: t("audit.col.ip"),
-          cell: ({ getValue }) => <span className="font-mono text-xs tabular-nums text-muted-foreground">{getValue()}</span>,
+          cell: ({ getValue }) => <span className="font-mono text-xs break-all tabular-nums text-muted-foreground">{getValue()}</span>,
         }),
         col.accessor(details, {
           id: "details",

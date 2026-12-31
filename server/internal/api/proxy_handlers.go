@@ -481,7 +481,11 @@ func (s *Server) handleClientAccess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, l := range links {
-		pc := proxy.Client{ID: c.ID, Name: c.Name, UUID: l.UUID, Password: c.Password}
+		pw := l.Password
+		if pw == "" {
+			pw = c.Password
+		}
+		pc := proxy.Client{ID: c.ID, Name: c.Name, UUID: l.UUID, Password: pw}
 		link := proxy.ShareLink(l.Host, l.Inbound, pc, l.Label)
 		qr, err := qrsvg.Encode(link)
 		if err != nil {
@@ -747,7 +751,7 @@ func (s *Server) serveSubscription(w http.ResponseWriter, r *http.Request, token
 		// group picks between them, and each exit keeps its own credential.
 		servers := make([]proxy.ProfileServer, 0, len(links))
 		for _, l := range links {
-			servers = append(servers, proxy.ProfileServer{Host: l.Host, Inbound: l.Inbound, UUID: l.UUID, Label: l.Label})
+			servers = append(servers, proxy.ProfileServer{Host: l.Host, Inbound: l.Inbound, UUID: l.UUID, Password: l.Password, Label: l.Label})
 		}
 		cfg, err := proxy.ClientProfile(pc, servers)
 		if err != nil {
@@ -762,7 +766,11 @@ func (s *Server) serveSubscription(w http.ResponseWriter, r *http.Request, token
 
 	var linkURLs []string
 	for _, l := range links {
-		pc := proxy.Client{ID: c.ID, Name: c.Name, UUID: l.UUID, Password: c.Password}
+		pw := l.Password
+		if pw == "" {
+			pw = c.Password
+		}
+		pc := proxy.Client{ID: c.ID, Name: c.Name, UUID: l.UUID, Password: pw}
 		linkURLs = append(linkURLs, proxy.ShareLink(l.Host, l.Inbound, pc, l.Label))
 	}
 	h.Set("Content-Type", "text/plain; charset=utf-8")

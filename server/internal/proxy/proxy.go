@@ -167,11 +167,12 @@ func (in Inbound) TrustedCert() bool {
 }
 
 // ExtraUser is a second credential of a client: the one that carries their
-// traffic out of an extra exit of their chain (the first exit reuses the
-// base UUID). Password-only protocols always use the base password.
+// traffic through an additional chain (the first chain reuses the base UUID
+// and Password). If Password is empty, the base Password is used.
 type ExtraUser struct {
-	Name string // sing-box user name of this credential, "c<id>-e<exit>"
-	UUID string
+	Name     string // sing-box user name of this credential, "c<id>-c<chain>"
+	UUID     string
+	Password string
 }
 
 type Client struct {
@@ -179,31 +180,35 @@ type Client struct {
 	Name     string
 	UUID     string
 	Password string
-	// Extras are the client's extra-exit credentials (empty: one exit).
+	// Extras are the client's additional-chain credentials (empty: one chain).
 	Extras []ExtraUser
 }
 
 // UserName is the name a client carries inside sing-box. It is derived from
-// the immutable ID so traffic counters survive renames; an extra-exit user
-// is "c<id>-e<exit>" and parses back to the same id.
+// the immutable ID so traffic counters survive renames; an extra-chain user
+// is "c<id>-c<chain>" and parses back to the same id.
 func (c Client) UserName() string {
 	return "c" + strconv.FormatInt(c.ID, 10)
 }
 
-// User is one credential of a client as uuid-based inbounds see it.
+// User is one credential of a client as inbounds see it.
 type User struct {
-	Name string
-	UUID string
+	Name     string
+	UUID     string
+	Password string
 }
 
-// Users is this client as the set of users their uuid-based protocols see:
-// the base credential plus one per extra exit. Password-only protocols keep
-// using UserName/Password.
+// Users is this client as the set of users inbounds see: the base credential
+// plus one per additional chain.
 func (c Client) Users() []User {
 	out := make([]User, 0, len(c.Extras)+1)
-	out = append(out, User{Name: c.UserName(), UUID: c.UUID})
+	out = append(out, User{Name: c.UserName(), UUID: c.UUID, Password: c.Password})
 	for _, e := range c.Extras {
-		out = append(out, User{Name: e.Name, UUID: e.UUID})
+		pw := e.Password
+		if pw == "" {
+			pw = c.Password
+		}
+		out = append(out, User{Name: e.Name, UUID: e.UUID, Password: pw})
 	}
 	return out
 }

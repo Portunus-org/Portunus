@@ -486,11 +486,11 @@ function SingBoxCard() {
                 </TabsTrigger>
               </TabsList>
             </div>
-            <TabsContent value="logs" className="min-w-0 pt-0 [&_[data-slot=scroll-area]]:bg-muted/45!">
+            <TabsContent value="logs" className="min-w-0 max-w-full pt-0 [&_[data-slot=scroll-area]]:bg-muted/45!">
               <SingboxLogs lines={logs?.lines ?? []} empty={t("settings.singbox.noOutput")} />
             </TabsContent>
-            <TabsContent value="config" className="min-w-0 pt-0">
-              <ScrollArea className="h-72 rounded-lg bg-muted/45">
+            <TabsContent value="config" className="min-w-0 max-w-full pt-0">
+              <ScrollArea className="h-72 w-full min-w-0 max-w-full overflow-hidden rounded-lg bg-muted/45">
                 <pre className="p-3.5 font-mono text-xs leading-relaxed">
                   {cfg?.config ? JSON.stringify(cfg.config, null, 2) : t("settings.singbox.notRunning")}
                 </pre>

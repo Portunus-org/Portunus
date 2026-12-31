@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"crypto/sha256"
+	"encoding/base64"
 	"fmt"
 	"slices"
 	"strconv"
@@ -35,7 +36,15 @@ func deriveChainUUID(base string, chainID int64) string {
 	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
-// chainCredential is the credential that carries a client's traffic on
+// deriveChainPassword is the deterministic password of a client's extra
+// chain: 16 random-looking bytes encoded as base64, which is valid for
+// Shadowsocks 2022-blake3-aes-128-gcm as well as Hysteria2, Trojan and TUIC.
+func deriveChainPassword(base string, chainID int64) string {
+	sum := sha256.Sum256([]byte(base + ":chain:" + strconv.FormatInt(chainID, 10)))
+	return base64.StdEncoding.EncodeToString(sum[:16])
+}
+
+// chainCredential is the UUID credential that carries a client's traffic on
 // chainID: the base uuid for the client's first chain, a derived one for any
 // additional chain.
 func chainCredential(cl *store.ClientRow, chainIDs []int64, chainID int64) string {
@@ -43,6 +52,16 @@ func chainCredential(cl *store.ClientRow, chainIDs []int64, chainID int64) strin
 		return cl.UUID
 	}
 	return deriveChainUUID(cl.UUID, chainID)
+}
+
+// chainPassword is the password credential that carries a client's traffic on
+// chainID: the base password for the client's first chain, a derived one for
+// any additional chain.
+func chainPassword(cl *store.ClientRow, chainIDs []int64, chainID int64) string {
+	if len(chainIDs) == 0 || chainIDs[0] == chainID {
+		return cl.Password
+	}
+	return deriveChainPassword(cl.Password, chainID)
 }
 
 // chainUserName is the sing-box auth_user name of clientID on chainID.
@@ -55,18 +74,15 @@ func chainUserName(clientID int64, chainIDs []int64, chainID int64) string {
 }
 
 // ClientLink is one connection of a client: where to enter (host), through
-// which inbound, with which credential, and what it is called for the user
+// which inbound, with which credentials, and what it is called for the user
 // ("" while the inbound's own name stands for it).
 type ClientLink struct {
-	Host    string
-	Inbound proxy.Inbound
-	UUID    string
-	Label   string
+	Host     string
+	Inbound  proxy.Inbound
+	UUID     string
+	Password string
+	Label    string
 }
-
-// uuidProtocols are the inbounds whose per-connection credential is a uuid;
-// the rest carry the client's password, which does not vary per exit.
-var uuidProtocols = map[proxy.Protocol]bool{proxy.VLESS: true, proxy.TUIC: true}
 
 func (c *Core) mainServerName(ctx context.Context) string {
 	if loc := c.ServerLocation(ctx); loc != nil && loc.City != "" {
@@ -106,8 +122,9 @@ func (c *Core) ClientLinks(ctx context.Context, cl *store.ClientRow) ([]ClientLi
 		inbounds []proxy.Inbound
 	}
 	points := []point{{host, inbounds}}
+	pointIdx := map[int64]int{0: 0}
 	addPoint := func(id int64) error {
-		if id == 0 {
+		if _, exists := pointIdx[id]; exists {
 			return nil
 		}
 		row, ok := nodeByID[id]
@@ -125,28 +142,24 @@ func (c *Core) ClientLinks(ctx context.Context, cl *store.ClientRow) ([]ClientLi
 		if err != nil {
 			return err
 		}
+		pointIdx[id] = len(points)
 		points = append(points, point{n.Address, ins})
 		return nil
 	}
 
 	var out []ClientLink
 	seen := map[string]bool{}
-	add := func(p point, uuid, label string, onlyUUID bool) {
+	add := func(p point, uuid, password, label string) {
 		for _, in := range p.inbounds {
 			if !in.Enabled {
 				continue
 			}
-			// The password-only protocols carry the same credential for every
-			// exit: one link per entry is enough for them.
-			if onlyUUID && !uuidProtocols[in.Protocol] {
-				continue
-			}
-			key := p.host + "|" + strconv.Itoa(in.Port) + "|" + string(in.Protocol) + "|" + uuid
+			key := p.host + "|" + strconv.Itoa(in.Port) + "|" + string(in.Protocol) + "|" + uuid + "|" + password
 			if seen[key] {
 				continue
 			}
 			seen[key] = true
-			out = append(out, ClientLink{Host: p.host, Inbound: in, UUID: uuid, Label: label})
+			out = append(out, ClientLink{Host: p.host, Inbound: in, UUID: uuid, Password: password, Label: label})
 		}
 	}
 
@@ -158,7 +171,7 @@ func (c *Core) ClientLinks(ctx context.Context, cl *store.ClientRow) ([]ClientLi
 			}
 		}
 		for _, p := range points {
-			add(p, cl.UUID, "", false)
+			add(p, cl.UUID, cl.Password, "")
 		}
 		return out, nil
 	}
@@ -232,26 +245,22 @@ func (c *Core) ClientLinks(ctx context.Context, cl *store.ClientRow) ([]ClientLi
 		entryIDs = append(entryIDs, primary...)
 		entryIDs = append(entryIDs, backup...)
 
-		pointIdx := map[int64]int{}
+		hasPoint := false
 		for _, id := range entryIDs {
-			idx := len(points)
 			if err := addPoint(id); err != nil {
 				return nil, err
 			}
-			switch {
-			case id == 0:
-				pointIdx[0] = 0 // the main server is always first
-			case len(points) > idx:
-				pointIdx[id] = idx
+			if _, ok := pointIdx[id]; ok {
+				hasPoint = true
 			}
 		}
-		if len(pointIdx) == 0 {
+		if !hasPoint {
 			broken = append(broken, cid)
 			continue
 		}
 
 		cred := chainCredential(cl, chainIDs, cid)
-		onlyUUID := cred != cl.UUID
+		pass := chainPassword(cl, chainIDs, cid)
 		for _, id := range entryIDs {
 			idx, ok := pointIdx[id]
 			if !ok {
@@ -266,7 +275,7 @@ func (c *Core) ClientLinks(ctx context.Context, cl *store.ClientRow) ([]ClientLi
 			if entryName != "" && entryName != ch.Name {
 				label = fmt.Sprintf("%s → %s", entryName, ch.Name)
 			}
-			add(p, cred, label, onlyUUID)
+			add(p, cred, pass, label)
 		}
 	}
 
@@ -278,13 +287,13 @@ func (c *Core) ClientLinks(ctx context.Context, cl *store.ClientRow) ([]ClientLi
 		}
 		for _, cid := range broken {
 			cred := chainCredential(cl, chainIDs, cid)
-			onlyUUID := cred != cl.UUID
+			pass := chainPassword(cl, chainIDs, cid)
 			label := ""
 			if ch, ok := chainByID(allChains, cid); ok && len(chainIDs) > 1 {
 				label = ch.Name
 			}
 			for _, p := range points {
-				add(p, cred, label, onlyUUID)
+				add(p, cred, pass, label)
 			}
 		}
 	}

@@ -194,10 +194,11 @@ const URLTestURL = "https://www.gstatic.com/generate_204"
 type ProfileServer struct {
 	Host    string
 	Inbound Inbound
-	// UUID is the credential of this connection; password-only protocols use
-	// the client's password instead.
-	UUID  string
-	Label string // shown to the user ("HEL", "SPB → HEL")
+	// UUID and Password are the credentials of this connection. Empty
+	// Password falls back to the client's base password.
+	UUID     string
+	Password string
+	Label    string // shown to the user ("HEL", "SPB → HEL")
 }
 
 // ClientProfile renders a complete sing-box client configuration: a TUN
@@ -220,7 +221,11 @@ func ClientProfile(c Client, servers []ProfileServer) ([]byte, error) {
 		if tag == "" {
 			tag = in.Label()
 		}
-		ob := ClientOutbound(s.Host, in, Client{ID: c.ID, Name: c.Name, UUID: s.UUID, Password: c.Password})
+		pw := s.Password
+		if pw == "" {
+			pw = c.Password
+		}
+		ob := ClientOutbound(s.Host, in, Client{ID: c.ID, Name: c.Name, UUID: s.UUID, Password: pw})
 		// Tags must be unique in a sing-box config, but inbound names are free
 		// text: two may match, or collide with the group tags below.
 		for n := 2; used[tag]; n++ {
