@@ -90,8 +90,9 @@ function hintFor(text: string, t: ReturnType<typeof useI18n>["t"]) {
 // elsewhere in the panel; the text itself stays one colour. What is not a
 // problem steps back instead.
 function Mark({ level }: { level: Level }) {
+  const show = level === "error" || level === "warn"
   return (
-    <span className="flex h-[1lh] w-3.5 shrink-0 items-center">
+    <span className={show ? "flex h-[1lh] w-3.5 shrink-0 items-center" : "hidden h-[1lh] w-3.5 shrink-0 items-center sm:flex"}>
       {level === "error" && <CircleXIcon className="size-3.5 fill-red-500 text-background dark:fill-red-400" />}
       {level === "warn" && <CircleAlertIcon className="size-3.5 text-muted-foreground" />}
     </span>
@@ -102,14 +103,49 @@ const isProblem = (l: Line) => l.level === "error" || l.level === "warn"
 
 // The columns for the time and for the mark are there only when some line
 // on the screen has one: a log of lines without either starts at the edge.
+// On narrow screens the meta (time, mark, actions) moves onto its own line so
+// long log messages keep the full container width and never clip or overflow.
 function Row({ line, time, mark, children }: { line: Line; time: boolean; mark: boolean; children?: React.ReactNode }) {
   const problem = isProblem(line)
+  const hasMeta = time || mark || Boolean(children)
+  const stackMeta = Boolean(line.time || children)
+  if (!stackMeta) {
+    return (
+      <div className="flex min-w-0 items-start gap-2 sm:gap-2.5">
+        {time && <span className="hidden w-[8ch] shrink-0 text-muted-foreground tabular-nums sm:inline" />}
+        {mark && <Mark level={line.level} />}
+        <span
+          className={`min-w-0 flex-1 break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${problem ? "" : "text-muted-foreground"}`}
+        >
+          {line.text}
+        </span>
+      </div>
+    )
+  }
   return (
-    <div className="flex gap-2.5">
-      {time && <span className="w-[8ch] shrink-0 text-muted-foreground tabular-nums">{line.time}</span>}
-      {mark && <Mark level={line.level} />}
-      <span className={`min-w-0 break-words whitespace-pre-wrap ${problem ? "" : "text-muted-foreground"}`}>{line.text}</span>
-      {children}
+    <div className="grid min-w-0 gap-1 sm:flex sm:items-start sm:gap-2.5">
+      {hasMeta && (
+        <div className="flex min-w-0 items-center gap-2 sm:contents">
+          {time && (
+            <span
+              className={
+                line.time
+                  ? "shrink-0 text-muted-foreground tabular-nums sm:w-[8ch]"
+                  : "hidden w-[8ch] shrink-0 text-muted-foreground tabular-nums sm:inline"
+              }
+            >
+              {line.time}
+            </span>
+          )}
+          {mark && <Mark level={line.level} />}
+          {children && <div className="ml-auto flex shrink-0 items-start gap-1 sm:order-last">{children}</div>}
+        </div>
+      )}
+      <span
+        className={`min-w-0 flex-1 break-words [overflow-wrap:anywhere] whitespace-pre-wrap ${problem ? "" : "text-muted-foreground"}`}
+      >
+        {line.text}
+      </span>
     </div>
   )
 }
@@ -192,16 +228,16 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
       : shown.map(({ line, count }) => `${line.time} ${line.level.toUpperCase()} ${line.text}${count > 1 ? ` (×${count})` : ""}`).join("\n")
 
   return (
-    <div className="grid gap-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <ToggleGroup type="single" variant="outline" size="default" spacing={0} className="h-8" value={view} onValueChange={(v) => v && setView(v as typeof view)}>
+    <div className="grid min-w-0 max-w-full gap-0">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 pb-3">
+        <ToggleGroup type="single" variant="outline" size="default" spacing={0} className="h-8 shrink-0" value={view} onValueChange={(v) => v && setView(v as typeof view)}>
           <ToggleGroupItem value="all">{t("logs.all")}</ToggleGroupItem>
           <ToggleGroupItem value="problems">
             {t("logs.problems")}
             {open.length > 0 && <span className="text-muted-foreground tabular-nums">{open.length}</span>}
           </ToggleGroupItem>
         </ToggleGroup>
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
           {view === "problems" && open.length > 1 && !showHidden && (
             <Button
               variant="ghost"
@@ -217,11 +253,14 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
               {showHidden ? t("logs.hidePutAway") : t("logs.showPutAway", { n: closed })}
             </Button>
           )}
-          <CopyButton value={text} label={t("logs.copy")} className="size-8 text-muted-foreground" />
+          <CopyButton value={text} label={t("logs.copy")} className="size-8 shrink-0 text-muted-foreground" />
         </div>
       </div>
-      <ScrollArea ref={box} className="h-72 rounded-lg bg-muted/40">
-        <div className="p-4 font-mono text-xs leading-relaxed">
+      <ScrollArea
+        ref={box}
+        className="h-72 w-full min-w-0 max-w-full overflow-hidden rounded-lg bg-muted/40 [&_[data-slot=scroll-area-viewport]>div]:block!"
+      >
+        <div className="grid w-full min-w-0 max-w-full gap-2 p-3 font-mono text-xs leading-relaxed sm:gap-1 sm:p-4">
           {view === "all"
             ? parsed.length
               ? parsed.map((l, i) => <Row key={i} line={l} time={parsed.some((x) => x.time)} mark={parsed.some(isProblem)} />)
@@ -234,10 +273,10 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
                     <div
                       key={key}
                       data-away={isAway}
-                      className="grid gap-1.5 rounded-md border-b border-border/50 px-2 -mx-2 py-3 transition-colors hover:bg-muted/60 focus-within:bg-muted/60 first:pt-0 last:border-b-0 last:pb-0 data-[away=true]:opacity-60"
+                      className="grid min-w-0 gap-1.5 rounded-md border-b border-border/50 -mx-2 px-2 py-3 transition-colors hover:bg-muted/60 focus-within:bg-muted/60 first:pt-0 last:border-b-0 last:pb-0 data-[away=true]:opacity-60"
                     >
                       <Row line={line} time={timed} mark>
-                        <span className="ml-auto flex shrink-0 items-start gap-1 font-sans">
+                        <span className="flex shrink-0 items-start gap-1 font-sans">
                           {count > 1 && (
                             <Badge variant="outline" className="text-muted-foreground tabular-nums">
                               ×{count}
@@ -264,8 +303,8 @@ export function SingboxLogs({ lines, empty }: { lines: string[]; empty: string }
                         </span>
                       </Row>
                       {hint && (
-                        <div className={timed ? "pr-8 pl-[calc(8ch+2.125rem)]" : "pr-8 pl-6"}>
-                          <p className="font-sans text-sm text-muted-foreground">{hint}</p>
+                        <div className={timed ? "sm:pr-8 sm:pl-[calc(8ch+2.125rem)]" : "sm:pr-8 sm:pl-6"}>
+                          <p className="font-sans text-sm break-words text-muted-foreground">{hint}</p>
                         </div>
                       )}
                     </div>
